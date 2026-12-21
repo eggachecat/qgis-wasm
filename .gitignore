@@ -23,3 +23,5 @@ build/npm-cache
 build/wrangler-config
 build/pages-static
 build/pages-cf
+build/pages-static*
+build/test-static*

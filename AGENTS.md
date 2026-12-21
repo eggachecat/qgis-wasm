@@ -36,7 +36,7 @@ scripts/build-qgis.sh                      # QGIS → build/qgis/output/bin (≈
 scripts/stage-web.sh [--oss|--internal]    # web layers (+ overlay) into the bundle; after any change under web/
 node scripts/serve.mjs --port 8123         # then http://127.0.0.1:8123/  (Chrome / Edge ≥ 137: WebAssembly JSPI)
 node tests/layering.test.mjs && node tests/cloudfs-sign.test.mjs && node tests/serve-shared.test.mjs
-python3 tests/e2e/smoke.py && python3 tests/e2e/features.py && python3 tests/e2e/agent.py && python3 tests/e2e/warm.py && python3 tests/e2e/memory.py && python3 tests/e2e/import.py
+python3 tests/e2e/smoke.py && python3 tests/e2e/features.py && python3 tests/e2e/agent.py && python3 tests/e2e/warm.py && python3 tests/e2e/memory.py && python3 tests/e2e/import.py && python3 tests/e2e/static.py
 ```
 
 Details, prerequisites and the CMake knobs: [docs/BUILD.md](docs/BUILD.md). The e2e suites start their own

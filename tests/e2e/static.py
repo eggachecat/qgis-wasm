@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Browser test for the static-host bundle (scripts/export-static.mjs + loading.js hardening, docs/06 §5).
+
+  1. the exported site loads: qgis.wasm.gz is fetched with ?v=<hash>, verified against qgis.bundle.json and assembled
+     from parallel Range requests (6 chunks + probe)
+  2. a tampered archive is rejected: the loading page names the SHA-256 mismatch instead of failing silently
+
+  python3 tests/e2e/static.py [--port 8136] [--timeout 300]
+"""
+import json, os, shutil, subprocess, sys, time, pathlib
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
+OUT = ROOT / "build/test-static"
+BAD = ROOT / "build/test-static-bad"
+CANVASES = "document.querySelector('#qt-shadow-container')?.shadowRoot?.querySelectorAll('canvas').length || 0"
+
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=8136)
+    ap.add_argument("--timeout", type=int, default=300)
+    args = ap.parse_args()
+    results = []
+    def check(name, ok, detail=""):
+        results.append((name, ok)); print(("  ✓ " if ok else "  ✗ ") + name + (f" — {detail}" if detail else ""))
+
+    subprocess.run(["node", str(ROOT / "scripts/export-static.mjs"), "--out", str(OUT)], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    manifest = json.loads((OUT / "qgis.bundle.json").read_text())
+    entry = manifest["files"]["qgis.wasm"]
+    check("manifest carries sha256Gz and version", bool(entry.get("sha256Gz")) and entry.get("version") == entry["sha256Gz"][:16], entry.get("version", ""))
+
+    shutil.rmtree(BAD, ignore_errors=True)
+    shutil.copytree(OUT, BAD)
+    bad_manifest = json.loads((BAD / "qgis.bundle.json").read_text())
+    bad_manifest["files"]["qgis.wasm"]["sha256Gz"] = "0" * 64
+    (BAD / "qgis.bundle.json").write_text(json.dumps(bad_manifest, indent=1))
+
+    server = subprocess.Popen(["node", str(ROOT / "scripts/serve.mjs"), "--port", str(args.port), "--dir", os.path.relpath(OUT, ROOT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    bad_server = subprocess.Popen(["node", str(ROOT / "scripts/serve.mjs"), "--port", str(args.port + 1), "--dir", os.path.relpath(BAD, ROOT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    time.sleep(1.5)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=CHROME, headless=True, args=["--use-angle=swiftshader", "--use-gl=angle", "--enable-unsafe-swiftshader", "--no-sandbox", "--disable-dev-shm-usage"])
+            page = browser.new_context(viewport={"width": 1200, "height": 800}).new_page()
+            page.on("pageerror", lambda e: results.append(("pageerror", False)))
+            page.goto(f"http://127.0.0.1:{args.port}/index.html", wait_until="domcontentloaded")
+            page.wait_for_function(f"() => ({CANVASES}) > 0 || window.qgisStatus === 'exited'", timeout=args.timeout * 1000)
+            check("static bundle loads", page.evaluate("window.qgisStatus") == "loaded")
+            urls = page.evaluate("performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('qgis.wasm.gz'))")
+            check("qgis.wasm.gz is requested with ?v=", any("?v=" + entry["version"] in u for u in urls), urls[:1])
+            check("qgis.wasm.gz arrives in parallel Range requests", len(urls) >= 7, f"{len(urls)} requests")
+            stats = page.evaluate("window.qgisLoadStats.files['qgis.wasm']")
+            check("bytes counted match the manifest", stats["wire"] == entry["gz"] and stats["loaded"] == entry["size"], f"wire={stats['wire']}")
+
+            page2 = browser.new_context(viewport={"width": 1200, "height": 800}).new_page()
+            page2.goto(f"http://127.0.0.1:{args.port + 1}/index.html", wait_until="domcontentloaded")
+            page2.wait_for_function("() => (document.querySelector('#loading')?.innerText || '').includes('SHA-256')", timeout=60000)
+            text = page2.evaluate("document.querySelector('#loading').innerText")
+            check("a tampered archive is rejected with a SHA-256 message", "SHA-256 mismatch" in text, text[:120].replace("\n", " / "))
+            browser.close()
+    finally:
+        server.terminate(); bad_server.terminate()
+    failed = [n for n, ok in results if not ok]
+    print("OK" if not failed else f"FAILED: {failed}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -96,7 +96,7 @@ scripts/deploy.sh my-host https://qgis.example.com    # [ssh 主机] [公开地�
 
 ## 静态托管（GitHub Pages、任何文件服务器）
 
-这套包也能从纯静态主机运行。静态主机做不到的两件事放在页面里解决：跨域隔离（线程需要 COOP/COEP 头）由一个小 service worker 提供（`web/shell/coi-serviceworker.js`，缺头时自动注册，页面重载一次）；134 MB 的 `qgis.wasm` 以 `qgis.wasm.gz` 传输（GitHub 不收 100 MB 以上的文件），浏览器里用 `DecompressionStream` 边流边解。没有服务器时 MCP 端点、CORS 代理、agent 传输不可用，其它照常。
+这套包也能从纯静态主机运行。`qgis.bundle.json` 带每个压缩成员的 SHA-256：页面先校验再解压，并以 `<name>.gz?v=<hash>` 取值，所以 CDN 可以永久缓存；宿主支持 Range 时按 6 个并发分片下载。静态主机做不到的两件事放在页面里解决：跨域隔离（线程需要 COOP/COEP 头）由一个小 service worker 提供（`web/shell/coi-serviceworker.js`，缺头时自动注册，页面重载一次）；134 MB 的 `qgis.wasm` 以 `qgis.wasm.gz` 传输（GitHub 不收 100 MB 以上的文件），浏览器里用 `DecompressionStream` 边流边解。没有服务器时 MCP 端点、CORS 代理、agent 传输不可用，其它照常。
 
 ```bash
 scripts/export-pages.sh gh-pages              # → 分支 gh-pages：构建产物整理成静态站（.nojekyll、qgis.wasm.gz、qgis.data.gz）

@@ -87,6 +87,7 @@ python3 tests/e2e/features.py     # the control surface, presets, mounts, sharin
 python3 tests/e2e/agent.py        # the Web Agent against a scripted mock model
 python3 tests/e2e/warm.py         # cold vs warm start (cache policy)
 python3 tests/e2e/import.py       # public URLs: GitHub page links → raw, GeoJSON / CSV import, streamed mounts, view_link
+python3 tests/e2e/static.py       # static-host bundle: ?v= cache key, SHA-256 verification, parallel Range download
 python3 tests/e2e/minimal.py      # the minimal page (a bundle staged from web/minimal)
 ```
 

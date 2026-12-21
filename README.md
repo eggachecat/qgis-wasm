@@ -96,7 +96,7 @@ The script refreshes the shell/agent files and `.br`/`.gz` sidecars in the bundl
 
 ## Static hosting (GitHub Pages, any file server)
 
-The bundle also runs from a plain static host. Two things a static host cannot do are handled on the page: cross-origin isolation (threads need COOP/COEP headers) comes from a small service worker (`web/shell/coi-serviceworker.js`, registered automatically when the headers are missing — the page reloads once), and the 134 MB `qgis.wasm` travels as `qgis.wasm.gz` (GitHub rejects files over 100 MB) and is inflated in the browser with `DecompressionStream` while it streams. Without the server the MCP endpoint, the CORS proxy and the agent transport are off; everything else works.
+The bundle also runs from a plain static host. `qgis.bundle.json` carries a SHA-256 for every compressed member; the page verifies it before inflating and fetches `<name>.gz?v=<hash>`, so a CDN may cache it forever; where the host supports Range requests the load arrives in six parallel chunks. Two things a static host cannot do are handled on the page: cross-origin isolation (threads need COOP/COEP headers) comes from a small service worker (`web/shell/coi-serviceworker.js`, registered automatically when the headers are missing — the page reloads once), and the 134 MB `qgis.wasm` travels as `qgis.wasm.gz` (GitHub rejects files over 100 MB) and is inflated in the browser with `DecompressionStream` while it streams. Without the server the MCP endpoint, the CORS proxy and the agent transport are off; everything else works.
 
 ```bash
 scripts/export-pages.sh gh-pages     # → gh-pages: the built bundle as a static site (.nojekyll, qgis.wasm.gz, qgis.data.gz)

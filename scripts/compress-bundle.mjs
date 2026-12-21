@@ -16,6 +16,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import crypto from "node:crypto";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
@@ -32,6 +33,11 @@ if (!args.includes("--only")) {
 const GZIP = !args.includes("--no-gzip");
 const FORCE = args.includes("--force");
 const mb = (n) => `${(n / 1e6).toFixed(1)} MB`;
+
+const sha256 = (file) => new Promise((resolve, reject) => {
+  const h = crypto.createHash("sha256");
+  fs.createReadStream(file).on("data", (d) => h.update(d)).on("end", () => resolve(h.digest("hex"))).on("error", reject);
+});
 
 async function compress(file, suffix, make) {
   const out = file + suffix;
@@ -61,7 +67,12 @@ for (const name of [...new Set(["qgis.wasm", "qgis.data", "qgis.js", ...FILES, .
   if (!fs.existsSync(file)) continue;
   const entry = { size: fs.statSync(file).size };
   if (lazyNames.includes(name)) entry.lazy = true;
+  entry.sha256 = await sha256(file);
   for (const [key, suffix] of [["br", ".br"], ["gz", ".gz"]]) if (fs.existsSync(file + suffix)) entry[key] = fs.statSync(file + suffix).size;
+  if (entry.gz) {
+    entry.sha256Gz = await sha256(file + ".gz");
+    entry.version = entry.sha256Gz.slice(0, 16); // fetch <name>.gz?v=<version>: content-addressed, safe to cache forever
+  }
   manifest.files[name] = entry;
 }
 fs.writeFileSync(path.join(DIR, "qgis.bundle.json"), JSON.stringify(manifest, null, 1) + "\n");

@@ -73,6 +73,9 @@ fs.writeFileSync(path.join(OUT, "_headers"), [
   "  Cross-Origin-Resource-Policy: cross-origin",
   "  Cache-Control: public, max-age=0, must-revalidate",
   "",
+  "/*.gz",
+  "  Cache-Control: public, max-age=31536000, immutable", // fetched as <name>.gz?v=<sha256 prefix> (loading.js)
+  "",
 ].join("\n"));
 
 const files = (d, rel = "") => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name), path.join(rel, e.name)) : [path.join(rel, e.name)]);
