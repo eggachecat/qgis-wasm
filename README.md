@@ -179,6 +179,18 @@ node scripts/mcp-stdio.mjs http://127.0.0.1:8123/mcp              # clients that
 3. To share: Share → "Share a snapshot" (in the workspace header or Plugins → Share; or tell the assistant "share this", or let any agent call `project_share`). The project and every layer file that lives only in your browser are copied to `shared/projects/<id>/` and the short link `?share=<id>` lands in the clipboard; a colleague opening it gets the same project, data and view, frozen. "Refresh this snapshot from its sources" re-runs the recorded queries later. For live data use "Copy a live link to this view": a recipe that re-queries when opened (`view_link`). Links can also be assembled by hand from `?open=` / `?add=`.
 4. Opening someone else's project: Project → Open… and browse to `/cloud/shared/...`, or double-click it in the Browser panel.
 
+**Loading a public dataset**
+
+Data → the first box ("Import a public dataset from an URL — GitHub file links work too"), or the `import_url` tool, or a link:
+
+- [World countries (GeoJSON, 14 MB, GitHub raw)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+- [World countries from the GitHub file page (blob link, turned into the raw file)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fgithub.com%2Fdatasets%2Fgeo-countries%2Fblob%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+- [US states (GeoJSON, 89 KB)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2FPublicaMundi%2FMappingAPI%2Fmaster%2Fdata%2Fgeojson%2Fus-states.json&extent=-125,24,-66,50)
+- [US airports (CSV with lat / long columns → points)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fplotly%2Fdatasets%2Fmaster%2F2011_february_us_airport_traffic.csv&extent=-125,24,-66,50)
+- [Natural Earth 1:10m states and provinces (GeoJSON, 40 MB — mounted read-only and read on demand, not copied into the 4 GiB heap)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fnvkelso%2Fnatural-earth-vector%2Fmaster%2Fgeojson%2Fne_10m_admin_1_states_provinces.geojson&extent=-180,-85,180,85)
+
+Files over 16 MB are mounted read-only and read in ranges (the 40 MB Natural Earth layer); a repository or folder page is refused with a hint; the host must allow CORS (`raw.githubusercontent.com` does). The imported layer is remembered, so "Copy a live link to this view" reproduces it.
+
 
 **Where the agent is**
 

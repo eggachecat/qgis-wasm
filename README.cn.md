@@ -175,6 +175,18 @@ node scripts/mcp-stdio.mjs http://127.0.0.1:8123/mcp              # 只支持 st
 3. 要分享：Share → "Share a snapshot"（工作区头部或 Plugins → Share；或对助手说 "share this"，或任何 agent 调用 `project_share`）。工程和所有只在你浏览器里的图层文件被复制到 `shared/projects/<id>/`，短链接 `?share=<id>` 进了剪贴板，同事打开即是同一个工程、同样的数据和视野，冻结不变；之后可用 "Refresh this snapshot from its sources" 按记录的查询刷新。要看实时数据就用 "Copy a live link to this view"：打开时重新查询的配方（`view_link`）。也可以手工拼 `?open=` / `?add=`。
 4. 打开别人的工程：Project → Open… 浏览到 `/cloud/shared/...`，或在 Browser 面板里双击。
 
+**加载公开数据集**
+
+Data → 第一个输入框（"Import a public dataset from an URL — GitHub file links work too"），或 `import_url` 工具，或直接点链接：
+
+- [World countries (GeoJSON, 14 MB, GitHub raw)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+- [World countries from the GitHub file page (blob link, turned into the raw file)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fgithub.com%2Fdatasets%2Fgeo-countries%2Fblob%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+- [US states (GeoJSON, 89 KB)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2FPublicaMundi%2FMappingAPI%2Fmaster%2Fdata%2Fgeojson%2Fus-states.json&extent=-125,24,-66,50)
+- [US airports (CSV with lat / long columns → points)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fplotly%2Fdatasets%2Fmaster%2F2011_february_us_airport_traffic.csv&extent=-125,24,-66,50)
+- [Natural Earth 1:10m states and provinces (GeoJSON, 40 MB — mounted read-only and read on demand, not copied into the 4 GiB heap)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fnvkelso%2Fnatural-earth-vector%2Fmaster%2Fgeojson%2Fne_10m_admin_1_states_provinces.geojson&extent=-180,-85,180,85)
+
+超过 16 MB 的文件只读挂载、按 Range 读取（那条 40 MB 的 Natural Earth 图层）；仓库页 / 目录页会给出提示而不是下载 HTML；数据源需要允许 CORS（`raw.githubusercontent.com` 支持）。导入的图层会记住来源，"Copy a live link to this view" 能复现它。
+
 
 **agent 在哪**
 
