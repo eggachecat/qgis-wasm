@@ -2,6 +2,10 @@
 
 [English](README.md) · 中文 · [在线演示](https://eggachecat.github.io/qgis-wasm/)（GitHub Pages）
 
+**直接试：** [打开 QGIS](https://eggachecat.github.io/qgis-wasm/) · [打开配好颜色的 **World Atlas** 工程（一个链接，深色画布、彩色国家、标签）](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [一键加载公开 GeoJSON（世界国家）](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+
+![World Atlas in the browser](docs/screenshots/qgis-wasm-atlas.png)
+
 这不是一个"长得像 QGIS 的网页"。这里编译的是 **QGIS 上游 C++ 源码**（`qgis_core`、`qgis_analysis`、`qgis_gui`、`qgis_app`、各 provider、上游 C++ 插件，以及 QGIS 自己的 `src/app/main.cpp` 入口），工具链是 Emscripten + **Qt 6.11 for WebAssembly**。QGIS 的主窗口、菜单、图层面板、地图画布、属性表、符号化/标注对话框、表达式编辑器、数据源管理器、选项对话框……全部是原来的 Qt Widgets 代码，由 Qt 的 `qwasm` 平台插件绘制到 `<canvas>` 上；地图由 QGIS 自己的并行渲染器在 Web Worker 线程里渲染，数据由编译成 wasm 的 GDAL/OGR、PROJ、GEOS 读取。
 
 在此之上，这个仓库补了一个团队日常使用它所需要的东西。分层原则一句话：**QGIS 只认识文件和工具调用；URL、分享、preset、云存储协议、外部数据服务、模型全在页面层**（docs/06）。云存储、preset、插件放在 QGIS **里面**（QGIS 自己的文件系统、设置系统和菜单看见它们）；URL 方案、分享、查询数据源是页面壳层的模块；agent 是页面上**独立的 Web 层**，通过一个工具契约操控 QGIS（docs/05）：
@@ -179,11 +183,11 @@ node scripts/mcp-stdio.mjs http://127.0.0.1:8123/mcp              # 只支持 st
 
 Data → 第一个输入框（"Import a public dataset from an URL — GitHub file links work too"），或 `import_url` 工具，或直接点链接：
 
-- [World countries (GeoJSON, 14 MB, GitHub raw)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
-- [World countries from the GitHub file page (blob link, turned into the raw file)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fgithub.com%2Fdatasets%2Fgeo-countries%2Fblob%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
-- [US states (GeoJSON, 89 KB)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2FPublicaMundi%2FMappingAPI%2Fmaster%2Fdata%2Fgeojson%2Fus-states.json&extent=-125,24,-66,50)
-- [US airports (CSV with lat / long columns → points)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fplotly%2Fdatasets%2Fmaster%2F2011_february_us_airport_traffic.csv&extent=-125,24,-66,50)
-- [Natural Earth 1:10m states and provinces (GeoJSON, 40 MB — mounted read-only and read on demand, not copied into the 4 GiB heap)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fnvkelso%2Fnatural-earth-vector%2Fmaster%2Fgeojson%2Fne_10m_admin_1_states_provinces.geojson&extent=-180,-85,180,85)
+- [World countries (GeoJSON, 14 MB, GitHub raw)](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+- [World countries from the GitHub file page (blob link, turned into the raw file)](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fgithub.com%2Fdatasets%2Fgeo-countries%2Fblob%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+- [US states (GeoJSON, 89 KB)](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2FPublicaMundi%2FMappingAPI%2Fmaster%2Fdata%2Fgeojson%2Fus-states.json&extent=-125,24,-66,50)
+- [US airports (CSV with lat / long columns → points)](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fplotly%2Fdatasets%2Fmaster%2F2011_february_us_airport_traffic.csv&extent=-125,24,-66,50)
+- [Natural Earth 1:10m states and provinces (GeoJSON, 40 MB — mounted read-only and read on demand, not copied into the 4 GiB heap)](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fnvkelso%2Fnatural-earth-vector%2Fmaster%2Fgeojson%2Fne_10m_admin_1_states_provinces.geojson&extent=-180,-85,180,85)
 
 超过 16 MB 的文件只读挂载、按 Range 读取（那条 40 MB 的 Natural Earth 图层）；仓库页 / 目录页会给出提示而不是下载 HTML；数据源需要允许 CORS（`raw.githubusercontent.com` 支持）。导入的图层会记住来源，"Copy a live link to this view" 能复现它。
 

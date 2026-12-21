@@ -2,6 +2,10 @@
 
 English · [中文](README.cn.md) · [Live demo](https://eggachecat.github.io/qgis-wasm/) (GitHub Pages)
 
+**Try it now:** [open QGIS](https://eggachecat.github.io/qgis-wasm/) · [open the styled **World Atlas** project (one link, dark canvas, colour-coded countries, labels)](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [load a public GeoJSON (world countries) in one click](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+
+![World Atlas in the browser](docs/screenshots/qgis-wasm-atlas.png)
+
 This is not a web page that looks like QGIS. What gets compiled here is the **upstream QGIS C++ source** (`qgis_core`, `qgis_analysis`, `qgis_gui`, `qgis_app`, the data providers, the upstream C++ plugins and QGIS' own `src/app/main.cpp` entry point) with Emscripten and **Qt 6.11 for WebAssembly**. The QGIS main window, menus, layer panel, map canvas, attribute table, symbology and labeling dialogs, expression builder, data source manager, options dialog… are the original Qt Widgets code, painted onto a `<canvas>` by Qt's `qwasm` platform plugin; the map is rendered by QGIS' own parallel renderer in Web Worker threads, and data is read by GDAL/OGR, PROJ and GEOS compiled to wasm.
 
 On top of that, this repository adds what a team needs to actually use it day to day. The layering rule in one sentence: **QGIS knows only files and tool calls; URLs, sharing, presets, cloud storage protocols, external data services and models all live in the page layer** ([docs/06](docs/en/06-architecture.md)). Cloud storage, presets and plugins sit **inside** QGIS (its own filesystem, settings and menus see them); the URL scheme, sharing and query data sources are modules of the page shell; the agent is an **independent web layer** on the page that drives QGIS through a tool contract ([docs/05](docs/en/05-web-agent.md)):
@@ -183,11 +187,11 @@ node scripts/mcp-stdio.mjs http://127.0.0.1:8123/mcp              # clients that
 
 Data → the first box ("Import a public dataset from an URL — GitHub file links work too"), or the `import_url` tool, or a link:
 
-- [World countries (GeoJSON, 14 MB, GitHub raw)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
-- [World countries from the GitHub file page (blob link, turned into the raw file)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fgithub.com%2Fdatasets%2Fgeo-countries%2Fblob%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
-- [US states (GeoJSON, 89 KB)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2FPublicaMundi%2FMappingAPI%2Fmaster%2Fdata%2Fgeojson%2Fus-states.json&extent=-125,24,-66,50)
-- [US airports (CSV with lat / long columns → points)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fplotly%2Fdatasets%2Fmaster%2F2011_february_us_airport_traffic.csv&extent=-125,24,-66,50)
-- [Natural Earth 1:10m states and provinces (GeoJSON, 40 MB — mounted read-only and read on demand, not copied into the 4 GiB heap)](https://qgis.tooliverse.io/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fnvkelso%2Fnatural-earth-vector%2Fmaster%2Fgeojson%2Fne_10m_admin_1_states_provinces.geojson&extent=-180,-85,180,85)
+- [World countries (GeoJSON, 14 MB, GitHub raw)](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+- [World countries from the GitHub file page (blob link, turned into the raw file)](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fgithub.com%2Fdatasets%2Fgeo-countries%2Fblob%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+- [US states (GeoJSON, 89 KB)](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2FPublicaMundi%2FMappingAPI%2Fmaster%2Fdata%2Fgeojson%2Fus-states.json&extent=-125,24,-66,50)
+- [US airports (CSV with lat / long columns → points)](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fplotly%2Fdatasets%2Fmaster%2F2011_february_us_airport_traffic.csv&extent=-125,24,-66,50)
+- [Natural Earth 1:10m states and provinces (GeoJSON, 40 MB — mounted read-only and read on demand, not copied into the 4 GiB heap)](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fnvkelso%2Fnatural-earth-vector%2Fmaster%2Fgeojson%2Fne_10m_admin_1_states_provinces.geojson&extent=-180,-85,180,85)
 
 Files over 16 MB are mounted read-only and read in ranges (the 40 MB Natural Earth layer); a repository or folder page is refused with a hint; the host must allow CORS (`raw.githubusercontent.com` does). The imported layer is remembered, so "Copy a live link to this view" reproduces it.
 
