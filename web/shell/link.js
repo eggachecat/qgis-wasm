@@ -76,6 +76,13 @@
       if (!window.qgisSources) throw new Error('this page has no query sources (sources.js)');
       return (await window.qgisSources.loadSpec(target, { zoom: false })).layers;
     }
+    // a data file URL (GitHub page links, GeoJSON, GeoPackage, CSV …): import_url normalises the link, streams big
+    // files and remembers the source, so a shared view with a large dataset does not fill the caller's wasm heap
+    if (/^https?:\/\//i.test(target) && !/\{z\}/.test(target) && window.qgisDatasets) {
+      const format = window.qgisDatasets.formatOf(target, '');
+      if (/github\.com|gitlab\.com/i.test(target) || ['geojson', 'gpkg', 'kml', 'csv', 'shp', 'zip', 'tif'].includes(format))
+        return (await qgis.call('import_url', { url: target, zoom: false })).layers;
+    }
     return qgis.call('layers_add', { uri: target });
   }
 
