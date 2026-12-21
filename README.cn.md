@@ -124,6 +124,14 @@ python3 tests/e2e/agent.py
 #  Web Agent（28 项）：脚本化模拟模型（tests/mock-llm.mjs）——工具发现、工作区里的 agent（卡片 / 停靠布局）、工具循环、MCP → 技能、审批、斜杠命令、两种 provider、用户配置、上传、独立页远程操控
 python3 tests/e2e/warm.py
 #  冷启动 vs 热启动（同一浏览器档案）：第二次 qgis.wasm/.data/.js 只传 ETag 校验头，主窗口 ≈1 s（冷启动 1.4 s 起，取决于浏览器写缓存的磁盘速度）
+python3 tests/e2e/memory.py
+#  共享的 4 GiB wasm 堆：memory_stats / memory_purge、渲染 OOM → 页面自动清缓存、内存提示条和 qgisMemory
+python3 tests/e2e/import.py
+#  公开数据集 URL：GitHub / GitLab / gist 页面链接 → raw、GeoJSON 与 CSV（经纬度 → 点）、23 MB 自动流式、?add=、view_link
+python3 tests/e2e/static.py
+#  静态站产物：?v= 缓存键、SHA-256 校验（篡改会被拒绝）、6 个并行 Range 分片、限速下的进度
+python3 tests/e2e/atlas.py
+#  World Atlas 展示工程：?open=<url> → 三个图层、分类配色国家、标签、深色画布
 node tests/layering.test.mjs && node tests/cloudfs-sign.test.mjs && node tests/serve-shared.test.mjs
 #  不开浏览器：分层守卫（QGIS 不读页面、页面只经 window.qgis 碰 QGIS、agent 只依赖契约、工具名都有登记）；SigV4 签名；
 #  serve.mjs --shared（页面寻址、结果归属、代理白名单与重定向、开发机默认行为不变）

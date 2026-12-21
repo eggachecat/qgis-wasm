@@ -127,6 +127,14 @@ python3 tests/e2e/agent.py
 python3 tests/e2e/warm.py
 #  cold vs warm start in one browser profile: the second load moves only ETag revalidation headers for qgis.wasm/.data/.js and the main window is up in ≈1 s
 #  (cold: from 1.4 s, bounded by the disk the browser writes its cache to, not by wasm compilation)
+python3 tests/e2e/memory.py
+#  the shared 4 GiB wasm heap: memory_stats / memory_purge, a render out-of-memory error → the page's purge, memory bar and qgisMemory
+python3 tests/e2e/import.py
+#  public datasets by URL: GitHub / GitLab / gist page links → raw, GeoJSON and CSV (lon/lat → points), 23 MB auto-streaming, ?add=, view_link
+python3 tests/e2e/static.py
+#  the static-host bundle: ?v= cache key, SHA-256 verification (a tampered archive is rejected), 6 parallel Range chunks, progress under throttling
+python3 tests/e2e/atlas.py
+#  the World Atlas showcase project: ?open=<url> → three layers, categorized countries, labels, dark canvas
 node tests/layering.test.mjs && node tests/cloudfs-sign.test.mjs && node tests/serve-shared.test.mjs
 #  without a browser: the layering guard (QGIS never reads the page, the page reaches QGIS only through window.qgis,
 #  the agent depends on the contract alone, every tool name is registered); SigV4 signing; serve.mjs --shared (page addressing,
