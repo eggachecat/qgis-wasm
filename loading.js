@@ -131,32 +131,7 @@
           if (f.version) srcUrl.searchParams.set('v', f.version); // content-addressed: safe for a CDN to cache forever
           const report = (got) => progress(name, Math.round((got * f.size) / (f.wire || f.size)), false);
           let bytes, inflatedByHost = false;
-          let ranged = false;
-          if (f.wire >= RANGE_MIN) {
-            try {
-              const probe = await orig.call(window, srcUrl.href, withRange(init, 'bytes=0-0'));
-              ranged = probe.status === 206;
-              try { await probe.body?.cancel(); } catch (e) { /* ignore */ }
-            } catch (e) { ranged = false; }
-          }
-          if (ranged) {
-            const chunk = Math.ceil(f.wire / RANGE_PARTS), parts = new Array(RANGE_PARTS);
-            let done = 0;
-            await Promise.all(Array.from({ length: RANGE_PARTS }, async (_, i) => {
-              const start = i * chunk, end = Math.min(f.wire - 1, start + chunk - 1);
-              for (let attempt = 0; ; attempt++) {
-                try {
-                  const res = await orig.call(window, srcUrl.href, withRange(init, `bytes=${start}-${end}`));
-                  if (res.status !== 206) throw new Error(`range ${start}-${end}: HTTP ${res.status}`);
-                  const buf = new Uint8Array(await res.arrayBuffer());
-                  if (buf.length !== end - start + 1) throw new Error(`range ${start}-${end}: ${buf.length} of ${end - start + 1} bytes`);
-                  parts[i] = buf; done += buf.length; report(done); return;
-                } catch (e) { if (attempt >= 2) throw e; }
-              }
-            }));
-            bytes = new Uint8Array(f.wire); let o = 0;
-            for (const p of parts) { bytes.set(p, o); o += p.length; }
-          } else {
+          const single = async () => {
             const res = await orig.call(window, srcUrl.href, init);
             if (!res.ok || !res.body) throw new Error(`${srcUrl.href}: HTTP ${res.status}`);
             inflatedByHost = /\bgzip\b/.test(res.headers.get('content-encoding') || ''); // the browser already inflated it
@@ -166,9 +141,49 @@
               if (done) break;
               chunks.push(value); got += value.byteLength; report(got);
             }
-            bytes = new Uint8Array(got); let o = 0;
-            for (const c of chunks) { bytes.set(c, o); o += c.length; }
+            const out = new Uint8Array(got); let o = 0;
+            for (const c of chunks) { out.set(c, o); o += c.length; }
+            return out;
+          };
+          const withTimeout = async (u, init2, ms) => {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), ms);
+            try { return await orig.call(window, u, { ...(init2 || {}), signal: ctrl.signal }); } finally { clearTimeout(timer); }
+          };
+          let ranged = false;
+          if (f.wire >= RANGE_MIN) {
+            try {
+              const probe = await withTimeout(srcUrl.href, withRange(init, 'bytes=0-0'), 30000);
+              ranged = probe.status === 206;
+              try { await probe.body?.cancel(); } catch (e) { /* ignore */ }
+            } catch (e) { ranged = false; }
           }
+          if (ranged) {
+            try {
+              const chunk = Math.ceil(f.wire / RANGE_PARTS), parts = new Array(RANGE_PARTS);
+              let done = 0;
+              await Promise.all(Array.from({ length: RANGE_PARTS }, async (_, i) => {
+                const start = i * chunk, end = Math.min(f.wire - 1, start + chunk - 1);
+                for (let attempt = 0; ; attempt++) {
+                  try {
+                    const res = await withTimeout(srcUrl.href, withRange(init, `bytes=${start}-${end}`), 120000);
+                    if (res.status !== 206) throw new Error(`range ${start}-${end}: HTTP ${res.status}`);
+                    const buf = new Uint8Array(await res.arrayBuffer());
+                    if (buf.length !== end - start + 1) throw new Error(`range ${start}-${end}: ${buf.length} of ${end - start + 1} bytes`);
+                    parts[i] = buf; done += buf.length; report(done); return;
+                  } catch (e) { if (attempt >= 2) throw e; }
+                }
+              }));
+              bytes = new Uint8Array(f.wire); let o = 0;
+              for (const p2 of parts) { bytes.set(p2, o); o += p2.length; }
+            } catch (e) {
+              // a chunked download died (a flaky link, a server that throttles six streams): one stream is slower
+              // but usually still works, so fall back instead of failing the load
+              console.warn('qgis: parallel download failed, falling back to a single stream', e);
+              bytes = null;
+            }
+          }
+          if (!bytes) bytes = await single();
           if (inflatedByHost) {
             if (f.sha256 && (await sha256Hex(bytes)) !== f.sha256.toLowerCase())
               throw new Error(`${name}: SHA-256 mismatch — the file was changed in transit or on the host`);
