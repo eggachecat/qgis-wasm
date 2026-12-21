@@ -125,14 +125,16 @@
     // In order (async = false keeps the sequence for dynamically inserted classic scripts):
     //   qtloader.js   Qt for WebAssembly loader              qgis.js        the Emscripten module (qgis.wasm / qgis.data)
     //   progress.js   the page's task bus (long operations report here; UIs listen)   loading.js   this loading page, one listener
-    //   cloudfs.js    object storage → /cloud/<name>         pyqgis.js      Python plugins (Pyodide, on demand)
+    //   cloudfs.js    object storage → /cloud/<name>         datasets.js    public dataset URLs (GitHub page links → raw files)
+    //   pyqgis.js     Python plugins (Pyodide, on demand)
     //   link.js       URL scheme: deep links / share links   sources.js     pluggable query data sources
     //   sources-overpass.js  one more query source type (OpenStreetMap via Overpass); a deployment's own types are web plugins
     //   share.js        stored snapshots: ?share=<id>, project_share, share_refresh
     //   workspace.js    the page's panel (front door of the web layer)   debug.js   web + QGIS logs, timings, memory (a workspace view)
     //   qgis-shell.js preset, window.qgis (tool contract), loading page, web plugins, agent transport, startup
+    //   memory.js     the shared 4 GiB wasm heap: telemetry, cache purge and recovery from render OOM
     //   agent/agent.js (module)  the web agent; talks to QGIS only through window.qgis, renders into the workspace
-    ['qtloader.js', 'qgis.js', 'progress.js', 'loading.js', 'cloudfs.js', 'pyqgis.js', 'link.js', 'sources.js', 'sources-overpass.js', 'share.js', 'workspace.js', 'debug.js', 'qgis-shell.js'].forEach(function (src) {
+    ['qtloader.js', 'qgis.js', 'progress.js', 'loading.js', 'cloudfs.js', 'datasets.js', 'pyqgis.js', 'link.js', 'sources.js', 'sources-overpass.js', 'share.js', 'workspace.js', 'debug.js', 'qgis-shell.js', 'memory.js'].forEach(function (src) {
       var s = document.createElement('script'); s.src = src; s.async = false; document.body.appendChild(s);
     });
     var m = document.createElement('script'); m.type = 'module'; m.src = 'agent/agent.js'; document.body.appendChild(m);

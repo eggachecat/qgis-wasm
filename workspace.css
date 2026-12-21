@@ -109,6 +109,7 @@
 @media (prefers-reduced-motion: reduce) { .ws-fab[data-busy="true"]::before, .ws-progress[data-mode="indeterminate"] .ws-prog-bar > div, .ws-pill[data-mode="indeterminate"] .ws-pill-bar > span { animation: none; } }
 
 /* crash bar (workspace.js: window event "qgis-crash") — lives outside .ws-root, on top of the page */
+.ws-crash.ws-mem { background: #b45309; }
 .ws-crash { position: fixed; top: 0; left: 0; right: 0; z-index: 60; display: flex; gap: 10px; align-items: center; padding: 8px 14px; background: #d1434b; color: #fff; font: 14px/1.4 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif; box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
 .ws-crash-text { flex: 1; min-width: 0; }
 .ws-crash-btn { flex: none; border: 1px solid rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .12); color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; }

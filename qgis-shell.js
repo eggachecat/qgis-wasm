@@ -103,6 +103,11 @@
       inputSchema: { type: 'object', properties: { name: { type: 'string' }, type: { type: 'string', enum: ['s3', 'swift', 'http'] }, url: { type: 'string' }, token: { type: 'string' }, proxy: { type: 'boolean' }, endpoint: { type: 'string' }, bucket: { type: 'string' }, prefix: { type: 'string' }, region: { type: 'string' }, accessKeyId: { type: 'string' }, secretAccessKey: { type: 'string' }, pathStyle: { type: 'boolean' }, baseUrl: { type: 'string' }, index: { type: 'string' }, persist: { type: 'boolean', description: 'remember this mount in the browser (localStorage)' } }, required: ['type'] },
       async run(cfg) { return { path: qgis.mount(cfg) }; },
     },
+    import_url: {
+      description: 'Import a public dataset in one step from an http(s) URL (GeoJSON, GeoPackage, KML, CSV, zipped Shapefile, GeoTIFF …). GitHub file links (…/blob/…) are turned into their raw file. Files over 16 MB are mounted read-only and read on demand instead of filling the 4 GiB WebAssembly heap. Adds the layers, zooms to them, and remembers the URL so "Copy a live link to this view" reproduces the view.',
+      inputSchema: { type: 'object', properties: { url: { type: 'string', description: 'http(s) URL of the dataset' }, name: { type: 'string' }, layer: { type: 'string', description: 'only this sublayer of a container' }, crs: { type: 'string', description: 'CRS of the coordinate columns of a CSV (default EPSG:4326)' }, zoom: { type: 'boolean', description: 'zoom to the imported layer (default true)' }, stream: { type: 'string', enum: ['auto', 'always', 'never'], description: 'read on demand instead of downloading (default auto: files over 16 MB)' } }, required: ['url'] },
+      async run(cfg) { return await importUrl(cfg || {}); },
+    },
     download: {
       description: 'Download a URL into the virtual filesystem (default /home/web_user/downloads/<name>) and return the local path, e.g. to pass it to layers_add or project_open.',
       inputSchema: { type: 'object', properties: { url: { type: 'string' }, path: { type: 'string', description: 'target path (optional)' } }, required: ['url'] },
@@ -154,6 +159,7 @@
   };
 
   async function download(url, target) {
+    url = window.qgisDatasets ? window.qgisDatasets.normalize(url) : url; // a GitHub file page → its raw file
     const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || 'download.bin');
     const task = window.qgisProgress ? window.qgisProgress.begin(`Downloading ${name}`, { detail: url.length > 90 ? url.slice(0, 87) + '…' : url }) : null; // the workspace / loading page show it
     try {
@@ -175,6 +181,86 @@
     } catch (e) { task?.fail(e); throw e; }
   }
 
+  // files above this size are not downloaded into the 4 GiB wasm heap: they are mounted read-only and read on demand
+  const STREAM_OVER = 16 * 1024 * 1024;
+  let streamSeq = 0;
+
+  /** Import a public dataset (GeoJSON, GeoPackage, KML, CSV, zipped Shapefile, GeoTIFF …) from an http(s) URL. */
+  async function csvHeader(target, path, fallbackDelimiter) {
+    let text = '';
+    try {
+      const res = await fetch(target, { headers: { Range: 'bytes=0-8191' } });
+      text = await res.text();
+    } catch (e) { /* no Range support: read the local copy */ }
+    if (!text && instance && instance.FS) {
+      try { text = new TextDecoder().decode(instance.FS.readFile(path).subarray(0, 8192)); } catch (e) { /* ignore */ }
+    }
+    const first = text.replace(/^\uFEFF/, '').split(/\r?\n/)[0] || '';
+    let delimiter = fallbackDelimiter;
+    if (!delimiter || delimiter === ',') {
+      const counts = [...',;\t|'].map((d) => [d, first.split(d).length - 1]).sort((a, b) => b[1] - a[1]);
+      if (counts[0][1] > 0) delimiter = counts[0][0];
+    }
+    const names = first.split(delimiter).map((s) => s.trim().replace(/^"|"$/g, ''));
+    return names.length > 1 ? { names, delimiter } : null;
+  }
+
+  function csvCoordinates({ names }) {
+    const find = (re) => names.find((n) => re.test(n));
+    const x = find(/^(lon|lng|long|longitude|x|easting|经度|経度)$/i) || find(/lon|longitude/i);
+    const y = find(/^(lat|latitude|y|northing|纬度|緯度)$/i) || find(/lat|latitude/i);
+    return x && y ? { x, y } : null;
+  }
+
+  async function importUrl({ url, name, layer, crs, zoom = true, stream = 'auto' } = {}) {
+    const original = String(url || '').trim();
+    if (!/^https?:\/\//i.test(original)) throw new Error('import_url needs an http(s) URL');
+    const hint = window.qgisDatasets && window.qgisDatasets.hint(original);
+    if (hint) throw new Error(hint);
+    const target = window.qgisDatasets ? window.qgisDatasets.normalize(original) : original;
+    let size = 0, contentType = '';
+    try {
+      const head = await fetch(target, { method: 'HEAD' });
+      contentType = head.headers.get('content-type') || '';
+      size = Number(head.headers.get('content-length')) || 0;
+    } catch (e) { /* HEAD not allowed: the GET below reports errors */ }
+    const baseName = window.qgisDatasets ? window.qgisDatasets.nameOf(target) : 'dataset';
+    const display = name || baseName.replace(/\.[a-z0-9]+$/i, '');
+    let path, streamed = false;
+    const useStream = stream !== 'never' && window.qgisCloud && (stream === 'always' || size > STREAM_OVER);
+    if (useStream) {
+      // one read-only HTTP file, read in ranges through cloudfs: QGIS opens it like any other file, nothing is copied
+      streamSeq += 1;
+      const id = `url-${Date.now().toString(36)}-${streamSeq}`;
+      const baseUrl = target.replace(/[^/]*$/, '');
+      const mount = window.qgisCloud.mount({ name: id, internal: true, type: 'http', baseUrl, proxy: 'auto',
+        files: [{ path: baseName, url: target, size }] });
+      path = `${mount}/${baseName}`;
+      streamed = true;
+    } else {
+      path = await download(target, `/home/web_user/imports/${baseName}`);
+    }
+    const format = window.qgisDatasets ? window.qgisDatasets.formatOf(target, contentType) : '';
+    let addUri = path, provider = null;
+    if (format === 'csv' || format === 'tsv') {
+      // a CSV with longitude / latitude columns is a point layer: the delimited-text provider with xField / yField
+      const head = await csvHeader(target, path, format === 'tsv' ? '\t' : ',');
+      const coords = head && csvCoordinates(head);
+      if (coords) {
+        const q = new URLSearchParams({ type: 'csv', xField: coords.x, yField: coords.y, crs: crs || 'EPSG:4326', detectTypes: 'yes', spatialIndex: 'no', subsetIndex: 'no', watchFile: 'no', encoding: 'UTF-8' });
+        if (head.delimiter !== ',') q.set('delimiter', head.delimiter);
+        addUri = `file://${path}?${q.toString().replace(/%3A/gi, ':')}`; // QGIS' delimited-text URI wants EPSG:4326, not EPSG%3A4326
+        provider = 'delimitedtext';
+      }
+    }
+    const added = await qgis.call('layers_add', { uri: addUri, ...(provider ? { provider } : {}), ...(name ? { name } : {}), ...(layer ? { layer } : {}) });
+    const layers = Array.isArray(added) ? added : added && added.layers ? added.layers : added ? [added] : [];
+    for (const l of layers) window.qgisLink?.remember(l.id, original); // "Copy a live link to this view" reproduces it
+    if (zoom && layers.length) { try { await qgis.call('layers_zoom_to', { layer: layers[0].id || layers[0].name }); } catch (e) { /* raster without extent */ } }
+    return { url: original, resolved: target, path, streamed, size, contentType, format: window.qgisDatasets ? window.qgisDatasets.formatOf(target, contentType) : '',
+      layers: layers.map((l) => ({ id: l.id, name: l.name, type: l.type, geometry: l.geometry, featureCount: l.featureCount, crs: l.crs })) };
+  }
+
   const qgis = {
     /** Resolves once QGIS accepts tool calls */
     ready: readyPromise,
@@ -187,6 +273,13 @@
     /** Call a tool of the control surface. Rejects with the tool's error message. */
     async call(tool, params = {}) {
       if (jsTools[tool]) return jsTools[tool].run(params || {});
+      // a public dataset given as its GitHub / GitLab page URL: hand QGIS the raw file, remember the user's link
+      const urlKey = tool === 'layers_add' ? 'uri' : tool === 'project_open' ? 'path' : null;
+      const rememberUri = urlKey && params && /^https?:\/\//i.test(params[urlKey] || '') ? params[urlKey] : null;
+      if (rememberUri && window.qgisDatasets) {
+        const raw = window.qgisDatasets.normalize(rememberUri);
+        if (raw !== rememberUri) params = { ...params, [urlKey]: raw };
+      }
       await readyPromise;
       const id = nextId++;
       const json = JSON.stringify(params || {});
@@ -203,7 +296,7 @@
         attempt();
       });
       // layers added straight from a URL (QGIS downloads them): remember the origin so that view_link can reproduce them
-      if (tool === 'layers_add' && Array.isArray(result) && /^https?:\/\//i.test(params?.uri || '') && window.qgisLink) for (const l of result) window.qgisLink.remember(l.id, params.uri);
+      if (rememberUri && Array.isArray(result) && window.qgisLink) for (const l of result) window.qgisLink.remember(l.id, rememberUri);
       return result;
     },
     /** MCP style manifest of all tools: QGIS tools (source "qgis") + page tools (source "shell" or the registrant's) */
@@ -329,6 +422,8 @@
           entryFunction: window.qgis_entry,
           containerElements: [ui.screen],
           environment: {
+            // the shared 4 GiB wasm heap: scale the render thread pool with what the device reports (docs/02 §2.7)
+            QGIS_WASM_MAX_THREADS: String(Math.min(Math.min(navigator.hardwareConcurrency || 4, 8), (navigator.deviceMemory || 8) <= 2 ? 2 : (navigator.deviceMemory || 8) <= 4 ? 4 : 8)),
             QGIS_PREFIX_PATH: '/qgis',
             PROJ_DATA: '/proj',
             HOME: '/home/web_user',

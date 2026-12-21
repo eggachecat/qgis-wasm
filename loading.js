@@ -74,7 +74,8 @@
       const wire = e.br || e.gz || e.size, ready = name === 'qgis.js'; // qgis.js is already running
       // "static": "gz" (scripts/export-pages.sh): only <name>.gz exists on this host; wrapFetch() inflates it on the page
       // e.url: the compressed file lives on another host (an R2 bucket when the static host cannot take it)
-      files.set(name, { size: e.size, wire, loaded: ready ? e.size : 0, done: ready, t0: 0, t1: 0, li: null, gzOnly: e.static === 'gz' && typeof DecompressionStream === 'function', src: e.url || null });
+      files.set(name, { size: e.size, wire, loaded: ready ? e.size : 0, done: ready, t0: 0, t1: 0, li: null, gzOnly: e.static === 'gz' && typeof DecompressionStream === 'function', src: e.url || null,
+        sha256: e.sha256 || null, sha256Gz: e.sha256Gz || null, version: e.version || null });
       stats.files[name] = { size: e.size, wire, loaded: ready ? e.size : 0, ms: 0 };
     }
     render();
@@ -97,55 +98,105 @@
     render();
   }
   // count the bytes of the bundle files as the module fetches them: the clone is read here, the caller gets the original
+  // --- integrity and parallel downloads (docs/02 §2.7): the .gz is verified against qgis.bundle.json and, where the
+  // host supports Range (R2, GitHub Pages, serve.mjs), fetched as 6 parallel chunks — a throttled connection is
+  // many times faster that way (Cloudflare Pages answers a Range request with the whole file, so it gets one stream)
+  const RANGE_MIN = 4 * 1024 * 1024;
+  const RANGE_PARTS = 6;
+  const sha256Hex = async (bytes) => {
+    const hash = await crypto.subtle.digest('SHA-256', bytes);
+    return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  };
+  const withRange = (init, range) => {
+    const headers = new Headers(init && init.headers ? init.headers : undefined);
+    headers.set('Range', range);
+    return { ...(init || {}), headers };
+  };
+
   function wrapFetch() {
     const orig = window.fetch;
     window.fetch = function (input, init) {
       const url = typeof input === 'string' ? input : input && input.url;
       let name = null;
       try { name = new URL(url, location.href).pathname.split('/').pop(); } catch (e) { /* ignore */ }
-      if (!name || !files.has(name) || files.get(name).done) return orig.call(this, input, init);
+      if (!name || !files.has(name)) return orig.call(this, input, init);
       const f = files.get(name);
-      if (f.gzOnly && f.src) {
-        // cross-origin member (an R2 bucket): fetch once, inflate into a buffer, hand out a solid Response.
-        // A streamed Response from another origin makes Chromium's streaming compile fail, and Emscripten then
-        // re-fetches the file by its same-origin name — which the static host would answer with index.html.
-        if (!f.bytes) f.bytes = (async () => {
-          const res = await orig.call(window, f.src, init);
-          if (!res.ok || !res.body) throw new Error(`${f.src}: HTTP ${res.status}`);
-          const reader = res.body.pipeThrough(new DecompressionStream('gzip')).getReader();
-          const out = new Uint8Array(f.size);
-          let off = 0;
+      if (f.done && !f.gzOnly) return orig.call(this, input, init);
+      if (f.gzOnly) {
+        // a host with a large-file limit ships <name>.gz (on this origin or, e.g. R2, another one); the page inflates it,
+        // verifies its SHA-256 against qgis.bundle.json and counts the compressed bytes as they arrive
+        if (!f.load) f.load = (async () => {
+          const srcUrl = f.src ? new URL(f.src) : new URL(url, location.href);
+          if (!f.src) srcUrl.pathname += '.gz';
+          if (f.version) srcUrl.searchParams.set('v', f.version); // content-addressed: safe for a CDN to cache forever
+          const report = (got) => progress(name, Math.round((got * f.size) / (f.wire || f.size)), false);
+          let bytes, inflatedByHost = false;
+          let ranged = false;
+          if (f.wire >= RANGE_MIN) {
+            try {
+              const probe = await orig.call(window, srcUrl.href, withRange(init, 'bytes=0-0'));
+              ranged = probe.status === 206;
+              try { await probe.body?.cancel(); } catch (e) { /* ignore */ }
+            } catch (e) { ranged = false; }
+          }
+          if (ranged) {
+            const chunk = Math.ceil(f.wire / RANGE_PARTS), parts = new Array(RANGE_PARTS);
+            let done = 0;
+            await Promise.all(Array.from({ length: RANGE_PARTS }, async (_, i) => {
+              const start = i * chunk, end = Math.min(f.wire - 1, start + chunk - 1);
+              for (let attempt = 0; ; attempt++) {
+                try {
+                  const res = await orig.call(window, srcUrl.href, withRange(init, `bytes=${start}-${end}`));
+                  if (res.status !== 206) throw new Error(`range ${start}-${end}: HTTP ${res.status}`);
+                  const buf = new Uint8Array(await res.arrayBuffer());
+                  if (buf.length !== end - start + 1) throw new Error(`range ${start}-${end}: ${buf.length} of ${end - start + 1} bytes`);
+                  parts[i] = buf; done += buf.length; report(done); return;
+                } catch (e) { if (attempt >= 2) throw e; }
+              }
+            }));
+            bytes = new Uint8Array(f.wire); let o = 0;
+            for (const p of parts) { bytes.set(p, o); o += p.length; }
+          } else {
+            const res = await orig.call(window, srcUrl.href, init);
+            if (!res.ok || !res.body) throw new Error(`${srcUrl.href}: HTTP ${res.status}`);
+            inflatedByHost = /\bgzip\b/.test(res.headers.get('content-encoding') || ''); // the browser already inflated it
+            const reader = res.body.getReader(), chunks = []; let got = 0;
+            for (;;) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              chunks.push(value); got += value.byteLength; report(got);
+            }
+            bytes = new Uint8Array(got); let o = 0;
+            for (const c of chunks) { bytes.set(c, o); o += c.length; }
+          }
+          if (inflatedByHost) {
+            if (f.sha256 && (await sha256Hex(bytes)) !== f.sha256.toLowerCase())
+              throw new Error(`${name}: SHA-256 mismatch — the file was changed in transit or on the host`);
+            progress(name, f.size, true);
+            return bytes;
+          }
+          if (f.sha256Gz && (await sha256Hex(bytes)) !== f.sha256Gz.toLowerCase())
+            throw new Error(`${name}: SHA-256 mismatch — the file was changed in transit or on the host`);
+          const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+          const out = new Uint8Array(f.size); let off = 0;
           for (;;) {
             const { done, value } = await reader.read();
             if (done) break;
             if (off + value.byteLength > out.length) throw new Error(`${name}: more than the ${f.size} bytes in the manifest`);
             out.set(value, off); off += value.byteLength;
-            progress(name, off, false);
           }
           if (off !== f.size) throw new Error(`${name}: ${off} of ${f.size} bytes`);
-          progress(name, off, true);
+          progress(name, f.size, true);
           return out;
-        })();
-        return f.bytes.then((bytes) => new Response(bytes, {
+        })().catch((e) => {
+          // surface the reason on the loading page (a SHA-256 mismatch, an HTTP error) instead of a blank abort
+          fail(`${e && e.message ? e.message : e}`);
+          throw e;
+        });
+        return f.load.then((bytes) => new Response(bytes, {
           status: 200,
           headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' },
         }));
-      }
-      if (f.gzOnly) { // fetch <name>.gz, count the compressed bytes, hand the consumer an inflated stream with the right media type
-        const gzUrl = f.src ? new URL(f.src) : new URL(url, location.href); if (!f.src) gzUrl.pathname += '.gz';
-        return orig.call(this, gzUrl.href, init).then((res) => {
-          if (!res.ok || !res.body) return res;
-          const [counted, payload] = res.body.tee();
-          const reader = counted.getReader();
-          (async () => {
-            let got = 0;
-            try { for (;;) { const { done, value } = await reader.read(); if (done) break; got += value.byteLength; progress(name, Math.round((got * f.size) / (f.wire || f.size)), false); } progress(name, f.size, true); }
-            catch (e) { /* the real consumer reports its own errors */ }
-          })();
-          const alreadyInflated = /\bgzip\b/.test(res.headers.get('content-encoding') || ''); // a host that announces the encoding: the browser inflated it
-          const body = alreadyInflated ? payload : payload.pipeThrough(new DecompressionStream('gzip'));
-          return new Response(body, { status: 200, headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } });
-        });
       }
       return orig.call(this, input, init).then((res) => {
         if (!res.ok || !res.body) return res;
@@ -197,7 +248,8 @@
     const timer = setTimeout(release, timeoutMs); // never trap the user behind the page
     return release;
   }
-  function fail(text) { finished = true; clearInterval(factTimer); clearInterval(tick); setStage(text); el.root?.classList.remove('done', 'hidden', 'veil'); el.bar?.classList.remove('indeterminate'); if (el.fill) el.fill.style.background = '#d1434b'; }
+  let failedReason = null;
+  function fail(text) { if (failedReason) return; failedReason = text; finished = true; clearInterval(factTimer); clearInterval(tick); setStage(text); el.root?.classList.remove('done', 'hidden', 'veil'); el.bar?.classList.remove('indeterminate'); if (el.fill) el.fill.style.background = '#d1434b'; }
 
   // the task bus: the most recent task is the stage while the page is up
   function onTask() {
