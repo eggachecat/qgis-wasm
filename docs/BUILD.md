@@ -86,6 +86,7 @@ python3 tests/e2e/memory.py       # memory_stats / memory_purge, the page's reco
 python3 tests/e2e/features.py     # the control surface, presets, mounts, sharing, plugins, Processing, MCP, query sources, the workspace, crash handling…
 python3 tests/e2e/agent.py        # the Web Agent against a scripted mock model
 python3 tests/e2e/warm.py         # cold vs warm start (cache policy)
+python3 tests/e2e/import.py       # public URLs: GitHub page links → raw, GeoJSON / CSV import, streamed mounts, view_link
 python3 tests/e2e/minimal.py      # the minimal page (a bundle staged from web/minimal)
 ```
 

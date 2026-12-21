@@ -286,6 +286,14 @@
       } })))];
     };
     return [
+      { type: 'input', placeholder: 'Import a public dataset from an URL — GitHub file links work too (Enter)', onEnter: async (url) => {
+        closeMenu(); const u = String(url || '').trim(); if (!u) return;
+        try {
+          await notify('Import', `Importing ${u.length > 80 ? u.slice(0, 77) + '…' : u}…`, 'info', 4);
+          const r = await S.qgis.call('import_url', { url: u });
+          await notify('Import', `${r.layers.map((l) => l.name).join(', ') || 'no layers added'}${r.streamed ? ' (streamed)' : ''}`, 'success', 8);
+        } catch (e) { await notify('Import', String(e && e.message || e), 'critical', 10); }
+      } },
       { type: 'input', placeholder: 'Search every data source… (Enter)', onEnter: (q, push) => push(async () => {
         const hits = await src.search(null, { q });
         return [{ type: 'header', label: `${hits.length} results for "${q}"` }, ...(!hits.length ? [{ type: 'note', label: 'Nothing found. Try a collection name or other words.' }] : hits.slice(0, 40).map((x) => ({ icon: I.layers, label: x.title || x.id, hint: `${x.source}${x.description ? ' · ' + x.description.slice(0, 70) : ''}`, run: async () => { const r = await src.loadSpec(x.spec); await notify('Data sources', `${r.layers.map((l) => l.name).join(', ')} added`, 'success', 8); } })))];

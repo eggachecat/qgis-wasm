@@ -9,6 +9,7 @@
 | | |
 |---|---|
 | **云存储可插拔** | Swift 风格接口的对象存储（`…/v1/AUTH_…/container`）、S3 兼容存储、HTTP 目录挂载为虚拟文件系统的 `/cloud/<name>`，QGIS 的 Browser 面板、打开/保存对话框、GDAL、工程保存全部直接可用；浏览器里 SigV4 签名、分块读、关闭即写回；无 CORS 的服务经同源代理 |
+| **公开数据集导入** | 把文件 URL（或 GitHub 的 `…/blob/…` 页面链接——会自动转成 raw 文件）粘到 **Data → Import a public dataset**，或调用 `import_url` 工具：GeoJSON、GeoPackage、KML、带经度/纬度列的 CSV、压缩的 Shapefile、GeoTIFF……一步完成下载（超过 16 MB 则只读挂载、按需读取，不占 4 GiB wasm 堆）、加图层、缩放到图层；"Copy a live link to this view" 生成的链接（`?add=<url>`）能复现这个视图 |
 | **查询数据源可注入** | 要"问一句才有数据"的服务——OGC API Features、数据目录、返回 GeoJSON 的内部 API——在 preset 里**一行声明**（`sources`），就同时出现在 agent 的工具里、QGIS 菜单（Plugins → Data sources）里和链接里（`?add=source://…`）；新协议 `qgisSources.registerType()` 一个 JS 文件，不碰 QGIS |
 | **URL 与分享** | 两种链接、两种语义。**快照**（`project_share`，Share → "Share a snapshot"）：把工程*和所有只存在于这台浏览器里的图层文件*复制进云挂载的 `<mount>/projects/<id>/`，并写清单记下每层来源；短链接 `?share=<id>` 打开的就是你看到的那一刻，冻结；"Refresh this snapshot from its sources" 按记录的查询原地刷新。**实时链接**（`view_link`，"Copy a live link to this view"）：`?add=source://…&basemap=…&extent=…` 这样的配方，打开时重新查询，什么都不存，适合实时数据和外部系统程序化拼链接。URL 方案 `?share ?open ?add ?basemap ?crs ?extent ?ask` 可组合、无对话框 |
 | **Preset** | 一个 JSON 描述组织的默认配置：设置、底图（XYZ 连接）、收藏夹、挂载、查询数据源、Web 插件、启动工程、助手配置；`?preset=team-a` 选择 |

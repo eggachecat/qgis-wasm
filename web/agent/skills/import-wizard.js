@@ -30,7 +30,11 @@ export default {
       },
       async run({ source, name, layer, zoom = true }, ctx) {
         let path = source;
-        if (/^https?:\/\//i.test(source)) ({ path } = await ctx.call('download', { url: source }));
+        if (/^https?:\/\//i.test(source)) {
+          // import_url normalises GitHub / GitLab page links, streams large files and remembers the source for links
+          const r = await ctx.call('import_url', { url: source, ...(name ? { name } : {}), ...(layer ? { layer } : {}), zoom });
+          return { source, path: r.path, resolved: r.resolved, streamed: r.streamed, layers: r.layers };
+        }
         const added = await ctx.call('layers_add', { uri: path, ...(name ? { name } : {}), ...(layer ? { layer } : {}) });
         const layers = Array.isArray(added) ? added : added && added.layers ? added.layers : added ? [added] : [];
         if (zoom && layers.length) { try { await ctx.call('layers_zoom_to', { layer: layers[0].id || layers[0].name }); } catch (e) { /* raster without extent etc. */ } }

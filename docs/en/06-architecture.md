@@ -96,6 +96,7 @@ If packing fails (mixed geometries, odd fields), the file is copied as-is. Trans
 | What you want to do | Where to change | Rebuild? |
 |---|---|---|
 | Connect a **new object store / file service** | `cloudfs.js` `registerBackend(type, impl)` (`list/read/size/write/remove/mkdir/copy`), referenced from preset `mounts` | No |
+| Import a public dataset from a URL (GitHub page links, GeoJSON, CSV …) | `web/shell/datasets.js` (GitHub / GitLab / gist page links → raw file) + the `import_url` page tool (download or stream-mount → `layers_add` → zoom → `view_link` remembers the source) | No |
 | Connect an **internal data query service** (OGC API Features, catalog, HTTP API returning GeoJSON) | **one preset line**: `"sources": [{ "name", "type": "ogcapi" \| "catalog" \| "geojson" \| "overpass", "url", … }]`; for any other shape, `qgisSources.registerType(type, { collections?, search?, fetch })` (one JS file, which can also be registered from a Web plugin). Precedent: `sources-overpass.js` (OpenStreetMap); a deployment's own gateway is likewise a `registerType()` in a Web plugin — the preset's `sources` of that type attach automatically once it registers, with zero changes to QGIS | No |
 | Add a button / menu item to the workspace header | `window.qgisWorkspace.addAction({ id, title, icon, run })` (the agent's own two buttons are added this way); menu contents are maintained by group in `workspace.js` | No |
 | Add a **view** to the workspace (occupies the panel body, like Debug) | `window.qgisWorkspace.registerView({ id, title, icon, render(el), onShow, onHide })` — one more button in the header, and when opened it replaces the agent's slot; `debug.js` is a ready example (it registers after the `ws-ready` event) | No |
@@ -110,6 +111,8 @@ If packing fails (mixed geometries, odd fields), the file is copied as-is. Trans
 | A new **preset field** | fields the page consumes: change only the shell layer; fields QGIS must consume: change `qgswasmpreset.cpp` | Depends on the field |
 
 ## 3. URL scheme (`link.js`)
+
+URLs in `?add=` also accept GitHub file page links (`…/blob/…` becomes the raw file, see `datasets.js`); the `import_url` tool is the convenient entry point for the same rules.
 
 All parameters can be combined and are all optional; `?open=` keeps its original semantics (via QGIS's own `openFile()`; the project replaces the current project, and data files go through QGIS's dialogs), everything else is done by the shell layer calling tools directly, **with no dialogs**:
 
