@@ -39,8 +39,8 @@
 
   function render() {
     if (!el.fill) return;
-    let total = 0, loaded = 0, active = false;
-    for (const f of files.values()) { total += f.size; loaded += Math.min(f.loaded, f.size); if (f.loaded && !f.done) active = true; }
+    let total = 0, loaded = 0;
+    for (const f of files.values()) { total += f.size; loaded += Math.min(f.loaded, f.size); }
     const done = files.size > 0 && [...files.values()].every((f) => f.done);
     if (task) { // a page task owns the bar while it runs (after the download, or on top of it)
       const fr = task.fraction;
@@ -53,8 +53,18 @@
     el.bar.classList.toggle('indeterminate', !total || (done && !finished));
     if (total) el.fill.style.width = `${Math.min(100, (100 * loaded) / total).toFixed(1)}%`;
     el.meter.textContent = total ? `${mb(loaded)} of ${mb(total)}${done ? ' · downloaded' : ''}` : '';
-    const dl = [...files.values()].filter((f) => f.loaded && f.t0);
-    if (active && dl.length) { const t = Math.max(...dl.map((f) => (f.t1 || performance.now()) - f.t0)) / 1000; if (t > .3) el.speed.textContent = `${(loaded / 1e6 / t).toFixed(1)} MB/s`; }
+    // speed: the files that are still downloading — their bytes over the time since the first of them started.
+    // Finished files must not be counted: with an active file that had not reported yet, the old formula showed the
+    // finished files' bytes over the active file's time (a stale 8 MB/s while a 134 MB member had made no progress).
+    const dl = [...files.values()].filter((f) => f.loaded && f.t0 && !f.done);
+    if (dl.length) {
+      // both rates, because the two are easy to confuse: expanded = the bar's units (what QGIS will use, the browser
+      // decompresses on the fly), wire = what actually crosses the network (the .gz download)
+      const bytes = dl.reduce((a, f) => a + f.loaded, 0);
+      const wire = dl.reduce((a, f) => a + (f.gzOnly ? (f.loaded * (f.wire || f.size)) / f.size : f.loaded), 0);
+      const t = (performance.now() - Math.min(...dl.map((f) => f.t0))) / 1000;
+      el.speed.textContent = t > .3 ? `${(bytes / 1e6 / t).toFixed(1)} MB/s · ${(wire / 1e6 / t).toFixed(1)} MB/s wire` : '';
+    } else el.speed.textContent = '';
     for (const [name, f] of files) { // (the state dot is the row's ::before)
       if (!f.li) { f.li = document.createElement('li'); f.li.innerHTML = `<code>${name}</code><span class="ld-size"></span><span class="ld-pct"></span>`; el.files.append(f.li); }
       f.li.dataset.state = f.done ? 'done' : f.loaded ? 'active' : 'queued';
@@ -132,18 +142,28 @@
           const report = (got) => progress(name, Math.round((got * f.size) / (f.wire || f.size)), false);
           let bytes, inflatedByHost = false;
           const single = async () => {
-            const res = await orig.call(window, srcUrl.href, init);
-            if (!res.ok || !res.body) throw new Error(`${srcUrl.href}: HTTP ${res.status}`);
-            inflatedByHost = /\bgzip\b/.test(res.headers.get('content-encoding') || ''); // the browser already inflated it
-            const reader = res.body.getReader(), chunks = []; let got = 0;
-            for (;;) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              chunks.push(value); got += value.byteLength; report(got);
+            for (let attempt = 0; ; attempt++) {
+              const ctrl = new AbortController();
+              let timer = setTimeout(() => ctrl.abort(), 30000); // reset on every block: only a stalled transfer aborts
+              try {
+                const res = await orig.call(window, srcUrl.href, { ...(init || {}), signal: ctrl.signal });
+                if (!res.ok || !res.body) throw new Error(`${srcUrl.href}: HTTP ${res.status}`);
+                inflatedByHost = /\bgzip\b/.test(res.headers.get('content-encoding') || ''); // the browser already inflated it
+                const reader = res.body.getReader(), chunks = []; let got = 0;
+                for (;;) {
+                  clearTimeout(timer); timer = setTimeout(() => ctrl.abort(), 30000);
+                  const { done, value } = await reader.read();
+                  if (done) break;
+                  chunks.push(value); got += value.byteLength; report(got);
+                }
+                const out = new Uint8Array(got); let o = 0;
+                for (const c of chunks) { out.set(c, o); o += c.length; }
+                return out;
+              } catch (e) {
+                report(0);
+                if (attempt >= 1) throw e;
+              } finally { clearTimeout(timer); }
             }
-            const out = new Uint8Array(got); let o = 0;
-            for (const c of chunks) { out.set(c, o); o += c.length; }
-            return out;
           };
           const withTimeout = async (u, init2, ms) => {
             const ctrl = new AbortController();
@@ -153,7 +173,7 @@
           let ranged = false;
           if (f.wire >= RANGE_MIN) {
             try {
-              const probe = await withTimeout(srcUrl.href, withRange(init, 'bytes=0-0'), 30000);
+              const probe = await withTimeout(srcUrl.href, withRange(init, 'bytes=0-0'), 10000);
               ranged = probe.status === 206;
               try { await probe.body?.cancel(); } catch (e) { /* ignore */ }
             } catch (e) { ranged = false; }
@@ -164,14 +184,28 @@
               let done = 0;
               await Promise.all(Array.from({ length: RANGE_PARTS }, async (_, i) => {
                 const start = i * chunk, end = Math.min(f.wire - 1, start + chunk - 1);
+                const want = end - start + 1;
                 for (let attempt = 0; ; attempt++) {
+                  let off = 0;
+                  const ctrl = new AbortController();
+                  let timer = setTimeout(() => ctrl.abort(), 60000); // reset on every block: only a stalled chunk is aborted
                   try {
-                    const res = await withTimeout(srcUrl.href, withRange(init, `bytes=${start}-${end}`), 120000);
-                    if (res.status !== 206) throw new Error(`range ${start}-${end}: HTTP ${res.status}`);
-                    const buf = new Uint8Array(await res.arrayBuffer());
-                    if (buf.length !== end - start + 1) throw new Error(`range ${start}-${end}: ${buf.length} of ${end - start + 1} bytes`);
-                    parts[i] = buf; done += buf.length; report(done); return;
-                  } catch (e) { if (attempt >= 2) throw e; }
+                    const res = await orig.call(window, srcUrl.href, { ...withRange(init, `bytes=${start}-${end}`), signal: ctrl.signal });
+                    if (res.status !== 206) { try { await res.body?.cancel(); } catch (e) { /* ignore */ } throw new Error(`range ${start}-${end}: HTTP ${res.status}`); }
+                    const part = new Uint8Array(want), reader = res.body.getReader();
+                    for (;;) {
+                      clearTimeout(timer); timer = setTimeout(() => ctrl.abort(), 60000);
+                      const { done: end2, value } = await reader.read();
+                      if (end2) break;
+                      if (off + value.byteLength > want) throw new Error(`range ${start}-${end}: more than ${want} bytes`);
+                      part.set(value, off); off += value.byteLength; done += value.byteLength; report(done);
+                    }
+                    if (off !== want) throw new Error(`range ${start}-${end}: ${off} of ${want} bytes`);
+                    parts[i] = part; return;
+                  } catch (e) {
+                    done -= off; report(done); // roll back the bytes of the failed attempt
+                    if (attempt >= 2) throw e;
+                  } finally { clearTimeout(timer); }
                 }
               }));
               bytes = new Uint8Array(f.wire); let o = 0;
