@@ -82,6 +82,7 @@ node tests/layering.test.mjs      # the layering guard (QGIS never reads the pag
 node tests/cloudfs-sign.test.mjs  # SigV4 signing
 node tests/serve-shared.test.mjs  # serve.mjs --shared (page addressing, result ownership, proxy allow-list)
 python3 tests/e2e/smoke.py        # startup, demo project rendering (pixel check), remote GeoJSON, a modal dialog
+python3 tests/e2e/memory.py       # memory_stats / memory_purge, the page's recovery from a render out-of-memory error
 python3 tests/e2e/features.py     # the control surface, presets, mounts, sharing, plugins, Processing, MCP, query sources, the workspace, crash handling…
 python3 tests/e2e/agent.py        # the Web Agent against a scripted mock model
 python3 tests/e2e/warm.py         # cold vs warm start (cache policy)

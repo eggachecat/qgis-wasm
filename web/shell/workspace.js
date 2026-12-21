@@ -382,6 +382,28 @@
     if (window.qgisCrash) crashBar(window.qgisCrash);
     window.addEventListener('qgis-crash', (e) => { if (!S.crashDismissed) crashBar(e.detail); });
 
+    // memory pressure (memory.js → window event "qgis-memory"): one 4 GiB WebAssembly heap, shared and never shrinking
+    const memBar = (phase, d) => {
+      if (phase === 'low' && S.memDismissed) return;
+      if (S.memBar) { S.memBar.remove(); S.memBar = null; }
+      const pct = d.limit && d.used ? Math.round((100 * d.used) / d.limit) : 0;
+      S.memBar = h('div', { class: 'ws-crash ws-mem', role: 'alert' },
+        h('span', { class: 'ws-crash-text' }, h('b', {}, phase === 'oom' ? 'QGIS ran out of WebAssembly memory. ' : `QGIS is using ${pct}% of its 4 GiB WebAssembly heap. `),
+          phase === 'oom'
+            ? `Caches were cleared; the heap never shrinks, so close large layers or reload the tab if the map stays incomplete.`
+            : 'Files opened by download live in that heap — prefer a cloud mount or a streamed URL for big datasets, and clear caches to reuse what can be freed.'),
+        phase === 'low' ? h('button', { class: 'ws-crash-btn', onclick: () => window.qgisMemory?.purge('manual') }, 'Clear caches') : null,
+        h('button', { class: 'ws-crash-btn', onclick: () => location.reload() }, 'Reload'),
+        h('button', { class: 'ws-crash-btn', onclick: () => { setOpen(true); showView('debug'); } }, 'Debug view'),
+        h('button', { class: 'ws-crash-x', 'aria-label': 'Dismiss', title: 'Dismiss', onclick: () => { S.memBar?.remove(); S.memBar = null; S.memDismissed = true; } }, '×'));
+      container.append(S.memBar);
+    };
+    window.addEventListener('qgis-memory', (e) => {
+      const d = e.detail || {};
+      if (d.phase === 'oom' || d.phase === 'low') memBar(d.phase, d);
+      else if (d.phase === 'purged' && d.freedBytes) notify('Caches cleared', `${Math.round(d.freedBytes / 1048576)} MB freed`, 'info', 6);
+    });
+
     document.dispatchEvent(new CustomEvent('ws-ready', { detail: api })); // debug.js and other page modules register their views now
     const saved = store.get(KEYS.open);
     setOpen(saved !== null ? saved === '1' : S.ui.openOnStart !== false);

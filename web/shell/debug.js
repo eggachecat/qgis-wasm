@@ -129,10 +129,12 @@
     const inst = window.qgisInstance;
     const heap = inst && inst.HEAPU8 ? mb(inst.HEAPU8.byteLength) : '?';
     const js = performance.memory ? mb(performance.memory.usedJSHeapSize) : null;
+    const mem = window.qgisMemory && window.qgisMemory.stats ? window.qgisMemory.stats() : null;
+    const memLine = mem ? ` · commit ${mb(mem.commitBytes)} · peak ${mb(mem.peakCommitBytes)} · GDAL ${mb(mem.gdalsCacheBytes)}` : '';
     const workers = inst && inst.PThread ? `${(inst.PThread.runningWorkers || []).length} busy / ${(inst.PThread.unusedWorkers || []).length} idle` : '?';
     const phases = ls.loadedAt ? `download ${Math.round((ls.downloadDoneAt || 0) - ls.startedAt)} ms · compile+start ${Math.round(ls.loadedAt - (ls.downloadDoneAt || ls.startedAt))} ms · window ${Math.round(ls.loadedAt - ls.startedAt)} ms` : 'loading…';
     const tools = counts.tools ? `${counts.tools} tool calls · avg ${Math.round(counts.toolMs / counts.tools)} ms` : 'no tool calls yet';
-    return [`wasm heap ${heap}${js ? ` · JS heap ${js}` : ''} · threads ${workers} · ${navigator.hardwareConcurrency || '?'} cores`, phases, `${tools} · ${counts.refreshes} canvas refreshes · ${counts.error} errors · ${counts.warn} warnings`];
+    return [`wasm heap ${heap}${memLine}${js ? ` · JS heap ${js}` : ''} · threads ${workers} · ${navigator.hardwareConcurrency || '?'} cores`, phases, `${tools} · ${counts.refreshes} canvas refreshes · ${counts.error} errors · ${counts.warn} warnings`];
   }
   function matches(e) { return (state.filter === 'all' || e.source === state.filter) && (!state.errorsOnly || e.level === 'error' || e.level === 'warn'); }
   function row(e) {
@@ -152,11 +154,12 @@
     const errorsOnly = h('button', { class: 'dbg-chip', 'aria-pressed': 'false', onclick: (e) => { state.errorsOnly = !state.errorsOnly; e.currentTarget.setAttribute('aria-pressed', String(state.errorsOnly)); render(true); } }, 'errors & warnings');
     const copy = h('button', { class: 'dbg-chip', onclick: async () => { const text = report(matches); try { await navigator.clipboard.writeText(text); copy.textContent = 'copied'; setTimeout(() => { copy.textContent = 'copy'; }, 1200); } catch (e) { window.prompt('Copy', text.slice(0, 5000)); } } }, 'copy');
     const clear = h('button', { class: 'dbg-chip', onclick: () => { entries.length = 0; counts.error = counts.warn = 0; render(true); api.badge?.setBadge(0); } }, 'clear');
+    const purge = h('button', { class: 'dbg-chip', title: 'Drop the GDAL block cache and the Qt pixmap cache (memory_purge)', onclick: () => { window.qgisMemory?.purge('debug'); } }, 'clear caches');
     const perf = h('div', { class: 'dbg-perf' }, h('div'), h('div'), h('div'));
     const counts_ = h('span', { class: 'dbg-counts' });
     const list = h('div', { class: 'dbg-list', role: 'log' });
     el.append(h('div', { class: 'dbg-head' }, h('div', { class: 'dbg-title' }, 'Debug', counts_), perf,
-      h('div', { class: 'dbg-filters' }, chip('all', 'all'), chip('web', 'web'), chip('qgis', 'qgis'), chip('tool', 'tools'), chip('event', 'events'), chip('perf', 'perf'), h('span', { class: 'dbg-sep' }), errorsOnly, copy, clear)), list);
+      h('div', { class: 'dbg-filters' }, chip('all', 'all'), chip('web', 'web'), chip('qgis', 'qgis'), chip('tool', 'tools'), chip('event', 'events'), chip('perf', 'perf'), h('span', { class: 'dbg-sep' }), errorsOnly, copy, clear, purge)), list);
     state.view = { perf, list, counts: counts_ };
   }
 

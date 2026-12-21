@@ -329,6 +329,8 @@
           entryFunction: window.qgis_entry,
           containerElements: [ui.screen],
           environment: {
+            // the shared 4 GiB wasm heap: scale the render thread pool with what the device reports (docs/02 §2.7)
+            QGIS_WASM_MAX_THREADS: String(Math.min(Math.min(navigator.hardwareConcurrency || 4, 8), (navigator.deviceMemory || 8) <= 2 ? 2 : (navigator.deviceMemory || 8) <= 4 ? 4 : 8)),
             QGIS_PREFIX_PATH: '/qgis',
             PROJ_DATA: '/proj',
             HOME: '/home/web_user',

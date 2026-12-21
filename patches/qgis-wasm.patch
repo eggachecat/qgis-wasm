@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index c6635e377..63a8b5f42 100644
+index c6635e37..63a8b5f4 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -318,7 +318,7 @@ if(WITH_CORE)
@@ -13,7 +13,7 @@ index c6635e377..63a8b5f42 100644
    endif()
 diff --git a/cmake/FindGDAL.cmake b/cmake/FindGDAL.cmake
 deleted file mode 100644
-index 2b2bff8c7..000000000
+index 2b2bff8c..00000000
 --- a/cmake/FindGDAL.cmake
 +++ /dev/null
 @@ -1,210 +0,0 @@
@@ -229,7 +229,7 @@ index 2b2bff8c7..000000000
 -endif()
 diff --git a/cmake/FindGEOS.cmake b/cmake/FindGEOS.cmake
 deleted file mode 100644
-index 61d3dada7..000000000
+index 61d3dada..00000000
 --- a/cmake/FindGEOS.cmake
 +++ /dev/null
 @@ -1,192 +0,0 @@
@@ -427,7 +427,7 @@ index 61d3dada7..000000000
 -endif()
 diff --git a/cmake/QgisWasmApp.cmake b/cmake/QgisWasmApp.cmake
 new file mode 100644
-index 000000000..0519f9764
+index 00000000..0519f976
 --- /dev/null
 +++ b/cmake/QgisWasmApp.cmake
 @@ -0,0 +1,162 @@
@@ -617,7 +617,7 @@ z+>~2#TN>n!+?9LMDEH-oJd{WBSf0pJc_z>0g}jtk@><@=TX`q%<%4{bPtqix<%=}S
 bSNSF_@?Cz&Px&RS@>~AMU-{QWTSL@;@azaW
 
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index ba1ec0bd3..4d92bd93c 100644
+index ba1ec0bd..4d92bd93 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -25,8 +25,14 @@ endif()
@@ -638,7 +638,7 @@ index ba1ec0bd3..4d92bd93c 100644
  
  if (WITH_3D)
 diff --git a/src/analysis/processing/qgsalgorithmb3dmtogltf.cpp b/src/analysis/processing/qgsalgorithmb3dmtogltf.cpp
-index 6a9fd1ad0..97bb01703 100644
+index 6a9fd1ad..97bb0170 100644
 --- a/src/analysis/processing/qgsalgorithmb3dmtogltf.cpp
 +++ b/src/analysis/processing/qgsalgorithmb3dmtogltf.cpp
 @@ -24,7 +24,11 @@
@@ -654,7 +654,7 @@ index 6a9fd1ad0..97bb01703 100644
  #define TINYGLTF_NO_STB_IMAGE_WRITE // we don't need writing of images
  
 diff --git a/src/analysis/vector/qgsgeometrysnapper.cpp b/src/analysis/vector/qgsgeometrysnapper.cpp
-index 6fca20e62..326196179 100644
+index 6fca20e6..32619617 100644
 --- a/src/analysis/vector/qgsgeometrysnapper.cpp
 +++ b/src/analysis/vector/qgsgeometrysnapper.cpp
 @@ -190,7 +190,7 @@ struct _GEOSQueryCallbackData
@@ -667,7 +667,7 @@ index 6fca20e62..326196179 100644
    reinterpret_cast<_GEOSQueryCallbackData *>( userdata )->list->append( static_cast<QgsSnapIndex::SnapItem *>( item ) );
  }
 diff --git a/src/app/CMakeLists.txt b/src/app/CMakeLists.txt
-index b848ea266..256404012 100644
+index b848ea26..25640401 100644
 --- a/src/app/CMakeLists.txt
 +++ b/src/app/CMakeLists.txt
 @@ -1,5 +1,5 @@
@@ -740,7 +740,7 @@ index b848ea266..256404012 100644
 +  include(${CMAKE_SOURCE_DIR}/cmake/QgisWasmApp.cmake)
 +endif()
 diff --git a/src/app/main.cpp b/src/app/main.cpp
-index b7a57b9fb..c3eafffb9 100644
+index b7a57b9f..c3eafffb 100644
 --- a/src/app/main.cpp
 +++ b/src/app/main.cpp
 @@ -46,7 +46,7 @@
@@ -845,7 +845,7 @@ index b7a57b9fb..c3eafffb9 100644
    sigwatch.watchForSignal( SIGINT );
  
 diff --git a/src/app/options/qgsgpsoptions.cpp b/src/app/options/qgsgpsoptions.cpp
-index da7c89607..5e450543f 100644
+index da7c8960..5e450543 100644
 --- a/src/app/options/qgsgpsoptions.cpp
 +++ b/src/app/options/qgsgpsoptions.cpp
 @@ -296,6 +296,7 @@ QgsGpsOptionsWidget::QgsGpsOptionsWidget( QWidget *parent )
@@ -870,7 +870,7 @@ index da7c89607..5e450543f 100644
    mCbxLeapSeconds->setChecked( applyLeapSeconds );
    // Leap seconds as of 2019-06-20, if the default changes, it can be updated in qgis_global_settings.ini
 diff --git a/src/app/options/qgsoptions.cpp b/src/app/options/qgsoptions.cpp
-index 031f1b4a3..8a92dad21 100644
+index 031f1b4a..8a92dad2 100644
 --- a/src/app/options/qgsoptions.cpp
 +++ b/src/app/options/qgsoptions.cpp
 @@ -315,7 +315,7 @@ QgsOptions::QgsOptions( QWidget *parent, Qt::WindowFlags fl, const QList<QgsOpti
@@ -883,7 +883,7 @@ index 031f1b4a3..8a92dad21 100644
    for ( const QString &varStr : currentVarsList )
    {
 diff --git a/src/app/pluginmanager/qgspluginmanager.cpp b/src/app/pluginmanager/qgspluginmanager.cpp
-index 1eefaff28..f738d9fb9 100644
+index 1eefaff2..f738d9fb 100644
 --- a/src/app/pluginmanager/qgspluginmanager.cpp
 +++ b/src/app/pluginmanager/qgspluginmanager.cpp
 @@ -37,6 +37,9 @@
@@ -926,7 +926,7 @@ index 1eefaff28..f738d9fb9 100644
  #if defined( Q_OS_WIN ) || defined( __CYGWIN__ )
    sharedLibExtension = "*.dll";
 diff --git a/src/app/qgisapp.cpp b/src/app/qgisapp.cpp
-index 3dc262a5e..51db1ee28 100644
+index 3dc262a5..51db1ee2 100644
 --- a/src/app/qgisapp.cpp
 +++ b/src/app/qgisapp.cpp
 @@ -62,9 +62,11 @@
@@ -1002,7 +1002,7 @@ index 3dc262a5e..51db1ee28 100644
  void QgisApp::namRequestTimedOut( const QgsNetworkRequestParameters &request )
  {
 diff --git a/src/app/qgisapp.h b/src/app/qgisapp.h
-index c2d28a332..3b496015c 100644
+index c2d28a33..3b496015 100644
 --- a/src/app/qgisapp.h
 +++ b/src/app/qgisapp.h
 @@ -204,7 +204,9 @@ class QgsTopocentricWidget;
@@ -1026,7 +1026,7 @@ index c2d28a332..3b496015c 100644
  
      //! Schedule and erase of the authentication database upon confirmation
 diff --git a/src/app/qgsabout.cpp b/src/app/qgsabout.cpp
-index 5af642c5e..b7d22a353 100644
+index 5af642c5..b7d22a35 100644
 --- a/src/app/qgsabout.cpp
 +++ b/src/app/qgsabout.cpp
 @@ -18,7 +18,10 @@
@@ -1052,7 +1052,7 @@ index 5af642c5e..b7d22a353 100644
    myString += "<b>" + tr( "Available Qt Database Plugins" ) + "</b><br>";
    myString += "<ol>\n<li>\n"_L1;
 diff --git a/src/app/qgsappauthrequesthandler.cpp b/src/app/qgsappauthrequesthandler.cpp
-index 1d8378711..fd1c6d213 100644
+index 1d837871..fd1c6d21 100644
 --- a/src/app/qgsappauthrequesthandler.cpp
 +++ b/src/app/qgsappauthrequesthandler.cpp
 @@ -15,6 +15,8 @@
@@ -1065,7 +1065,7 @@ index 1d8378711..fd1c6d213 100644
  #include "qgsapplication.h"
  #include "qgsauthcertutils.h"
 diff --git a/src/app/qgsappsslerrorhandler.cpp b/src/app/qgsappsslerrorhandler.cpp
-index 06eee6750..d54c0395c 100644
+index 06eee675..d54c0395 100644
 --- a/src/app/qgsappsslerrorhandler.cpp
 +++ b/src/app/qgsappsslerrorhandler.cpp
 @@ -13,6 +13,9 @@
@@ -1084,7 +1084,7 @@ index 06eee6750..d54c0395c 100644
  }
 +#endif // QT_NO_SSL
 diff --git a/src/app/qgsappsslerrorhandler.h b/src/app/qgsappsslerrorhandler.h
-index 10640da0f..3b73f1757 100644
+index 10640da0..3b73f175 100644
 --- a/src/app/qgsappsslerrorhandler.h
 +++ b/src/app/qgsappsslerrorhandler.h
 @@ -12,6 +12,9 @@
@@ -1103,7 +1103,7 @@ index 10640da0f..3b73f1757 100644
  #endif // QGSAPPSSLERRORHANDLER_H
 +#endif // QT_NO_SSL
 diff --git a/src/app/qgscrashhandler.cpp b/src/app/qgscrashhandler.cpp
-index 62217c01b..5f1d14a2d 100644
+index 62217c01..5f1d14a2 100644
 --- a/src/app/qgscrashhandler.cpp
 +++ b/src/app/qgscrashhandler.cpp
 @@ -120,5 +120,9 @@ void QgsCrashHandler::handleCrash( int processID, int threadID, const QString &s
@@ -1117,7 +1117,7 @@ index 62217c01b..5f1d14a2d 100644
 +#endif
  }
 diff --git a/src/app/qgspluginregistry.cpp b/src/app/qgspluginregistry.cpp
-index c5281c51f..b3757f832 100644
+index c5281c51..b3757f83 100644
 --- a/src/app/qgspluginregistry.cpp
 +++ b/src/app/qgspluginregistry.cpp
 @@ -33,6 +33,9 @@
@@ -1217,10 +1217,10 @@ index c5281c51f..b3757f832 100644
    if ( !loaded )
 diff --git a/src/app/qgswasmapp.cpp b/src/app/qgswasmapp.cpp
 new file mode 100644
-index 000000000..4f501ab02
+index 00000000..fa85fb59
 --- /dev/null
 +++ b/src/app/qgswasmapp.cpp
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,172 @@
 +/***************************************************************************
 +    qgswasmapp.cpp  -  the WebAssembly hooks of the QGIS desktop application
 +                             -------------------
@@ -1243,6 +1243,7 @@ index 000000000..4f501ab02
 +#include "qgswasmbridge.h"
 +#include "qgswasmpreset.h"
 +#include "qgswasmtrace.h"
++#include "qgssettings.h"
 +
 +#include <QCoreApplication>
 +#include <QJsonDocument>
@@ -1253,6 +1254,9 @@ index 000000000..4f501ab02
 +#include <QTimer>
 +
 +#include <emscripten.h>
++#include <cstdlib>
++#include <gdal.h>
++#include <QPixmapCache>
 +
 +static bool sQgisWasmReady = false; // set once QgisApp::completeInitialization() has run
 +
@@ -1320,8 +1324,27 @@ index 000000000..4f501ab02
 +  // fonts bundled with the build (e.g. Open Sans used by the default style) live in <data>/fonts; register them
 +  // before anything asks for a font family, otherwise QGIS tries to download them from the internet
 +  QgsApplication::fontManager()->addUserFontDirectory( QgsApplication::pkgDataPath() + QStringLiteral( "/fonts" ) );
-+  // every QThread is a Web Worker holding its own instance of the (large) module: keep the render pool small
-+  QgsApplication::setMaxThreads( std::min( QThread::idealThreadCount(), 8 ) );
++  // every QThread is a Web Worker holding its own instance of the (large) module: keep the render pool small, and
++  // scale it down on devices that report little memory — QGIS, Qt, GDAL and every thread share one 4 GiB WebAssembly
++  // heap, the hard limit of wasm32 (docs/02 §2.7)
++  // the page knows the device (navigator.deviceMemory / hardwareConcurrency) and passes the budget in the environment;
++  // QGIS itself reads no page globals (tests/layering.test.mjs)
++  int threads = std::min( QThread::idealThreadCount(), 8 );
++  if ( const char *budget = getenv( "QGIS_WASM_MAX_THREADS" ) )
++  {
++    const int n = atoi( budget );
++    if ( n > 0 )
++      threads = std::min( threads, n );
++  }
++  // main.cpp later reads qgis/max_threads (default -1 = every core) and calls setMaxThreads again, so the cap has to
++  // be in the setting as well; a user who changed it in Options keeps their value
++  QgsSettings threadSettings;
++  if ( !threadSettings.contains( u"qgis/max_threads"_s ) )
++    threadSettings.setValue( u"qgis/max_threads"_s, threads );
++  QgsApplication::setMaxThreads( threads );
++  // GDAL's block cache follows the physical RAM it is told about; keep it modest so the shared heap stays free
++  GDALSetCacheMax64( 128LL * 1024 * 1024 );
++  QPixmapCache::setCacheLimit( 32 * 1024 ); // KiB
 +  // settings entries read the user profile only (not the global settings ini): seed browser-friendly defaults once
 +  if ( !QgsFontManager::settingsDownloadMissingFonts->exists() )
 +    QgsFontManager::settingsDownloadMissingFonts->setValue( false ); // cross-origin font downloads are blocked by browsers
@@ -1372,7 +1395,7 @@ index 000000000..4f501ab02
 +}
 diff --git a/src/app/qgswasmapp.h b/src/app/qgswasmapp.h
 new file mode 100644
-index 000000000..dbd5e9d2d
+index 00000000..dbd5e9d2
 --- /dev/null
 +++ b/src/app/qgswasmapp.h
 @@ -0,0 +1,47 @@
@@ -1425,10 +1448,10 @@ index 000000000..dbd5e9d2d
 +#endif // QGSWASMAPP_H
 diff --git a/src/app/qgswasmbridge.cpp b/src/app/qgswasmbridge.cpp
 new file mode 100644
-index 000000000..ed829f457
+index 00000000..35c0bc12
 --- /dev/null
 +++ b/src/app/qgswasmbridge.cpp
-@@ -0,0 +1,2101 @@
+@@ -0,0 +1,2145 @@
 +/***************************************************************************
 +    qgswasmbridge.cpp  -  control surface of the QGIS desktop running in a browser
 +                             -------------------
@@ -1526,9 +1549,15 @@ index 000000000..ed829f457
 +#include <QFileDialog>
 +#include <QElapsedTimer>
 +#include <QTimer>
++#include <QThread>
++#include <QThreadPool>
 +#include <QDialog>
 +#include <QWindow>
 +#include <emscripten.h>
++#include <emscripten/heap.h>
++#include <mimalloc.h>
++#include <QPixmapCache>
++#include <gdal.h>
 +
 +// --- JavaScript side of the bridge (see web/qgis-shell.js) --------------------------------------------------
 +EM_JS( void, qgis_wasm_bridge_resolve, ( int id, const char *json ), {
@@ -1586,6 +1615,24 @@ index 000000000..ed829f457
 +    if ( !required.isEmpty() )
 +      s[u"required"_s] = QJsonArray::fromStringList( required );
 +    return s;
++  }
++
++  // --- memory (docs/02 §2.7): one 4 GiB WebAssembly heap shared by QGIS, Qt, GDAL and every thread
++  QJsonObject memoryStatsJson()
++  {
++    const size_t heapBytes = emscripten_get_heap_size();
++    size_t currentCommit = 0, peakCommit = 0;
++    mi_process_info( nullptr, nullptr, nullptr, nullptr, nullptr, &currentCommit, &peakCommit, nullptr );
++    return QJsonObject {
++      { u"heapBytes"_s, static_cast<double>( heapBytes ) },
++      { u"heapLimitBytes"_s, 4.0 * 1024 * 1024 * 1024 },
++      { u"commitBytes"_s, static_cast<double>( currentCommit ) },
++      { u"peakCommitBytes"_s, static_cast<double>( peakCommit ) },
++      { u"gdalsCacheBytes"_s, static_cast<double>( GDALGetCacheUsed64() ) },
++      { u"maxThreads"_s, QgsApplication::maxThreads() },
++      { u"idealThreads"_s, QThread::idealThreadCount() },
++      { u"threadPoolMax"_s, QThreadPool::globalInstance()->maxThreadCount() },
++    };
 +  }
 +
 +  // --- parameter access
@@ -2646,6 +2693,10 @@ index 000000000..ed829f457
 +      emitEvent( u"canvas.extent"_s, rectToJson( canvas->extent(), canvas->mapSettings().destinationCrs().authid() ) );
 +    } );
 +    connect( canvas, &QgsMapCanvas::mapCanvasRefreshed, this, [this]() { emitEvent( u"canvas.refreshed"_s ); } );
++    // a render error (e.g. "Insufficient memory for image W×H"): the page clears caches and tells the user (docs/02 §2.7)
++    connect( canvas, &QgsMapCanvas::renderErrorOccurred, this, [this]( const QString &error, QgsMapLayer *layer ) {
++      emitEvent( u"render.error"_s, QJsonObject { { u"error"_s, error }, { u"layer"_s, layer ? layer->id() : QString() }, { u"name"_s, layer ? layer->name() : QString() } } );
++    } );
 +  }
 +
 +  // QGIS' own message log (providers, Processing, plugins…) as an event, so the page's debug view shows QGIS and web logs in one list
@@ -3527,12 +3578,28 @@ index 000000000..ed829f457
 +                    QgsPluginRegistry::instance()->unloadCppPlugin( key );
 +                  return QJsonObject { { u"key"_s, key }, { u"loaded"_s, QgsPluginRegistry::instance()->isLoaded( key ) } };
 +                } );
++
++  // ---------------------------------------------------------------- memory (docs/02 §2.7)
++  registerTool( u"memory_stats"_s, u"Memory of this browser tab: the WebAssembly heap shared by QGIS, Qt, GDAL and every thread (4 GiB hard limit on wasm32), the allocator's committed and peak bytes, GDAL's block cache, the JS heap estimate and the render thread cap. Check it before loading heavy datasets to see how much room is left."_s, schema(), []( const QJsonObject & ) -> QJsonValue {
++    return memoryStatsJson();
++  } );
++
++  registerTool( u"memory_purge"_s, u"Drop the caches QGIS can give back at runtime — the GDAL block cache and the Qt pixmap cache — and return the memory readings before and after. The WebAssembly heap itself never shrinks, but the freed memory becomes reusable."_s, schema(), []( const QJsonObject & ) -> QJsonValue {
++    const QJsonObject before = memoryStatsJson();
++    QPixmapCache::clear();
++    const GIntBig prevMax = GDALGetCacheMax64();
++    GDALSetCacheMax64( 0 ); // drops every cached block
++    GDALSetCacheMax64( prevMax > 0 ? prevMax : 128LL * 1024 * 1024 );
++    const QJsonObject after = memoryStatsJson();
++    return QJsonObject { { u"before"_s, before }, { u"after"_s, after },
++                         { u"freedBytes"_s, before.value( u"commitBytes"_s ).toDouble() - after.value( u"commitBytes"_s ).toDouble() } };
++  } );
 +}
 +
 +#endif // __EMSCRIPTEN__
 diff --git a/src/app/qgswasmbridge.h b/src/app/qgswasmbridge.h
 new file mode 100644
-index 000000000..4fcf60295
+index 00000000..4fcf6029
 --- /dev/null
 +++ b/src/app/qgswasmbridge.h
 @@ -0,0 +1,113 @@
@@ -3651,7 +3718,7 @@ index 000000000..4fcf60295
 +#endif // QGSWASMBRIDGE_H
 diff --git a/src/app/qgswasmpreset.cpp b/src/app/qgswasmpreset.cpp
 new file mode 100644
-index 000000000..74b522150
+index 00000000..74b52215
 --- /dev/null
 +++ b/src/app/qgswasmpreset.cpp
 @@ -0,0 +1,221 @@
@@ -3878,7 +3945,7 @@ index 000000000..74b522150
 +#endif // __EMSCRIPTEN__
 diff --git a/src/app/qgswasmpreset.h b/src/app/qgswasmpreset.h
 new file mode 100644
-index 000000000..2d6fe13c8
+index 00000000..2d6fe13c
 --- /dev/null
 +++ b/src/app/qgswasmpreset.h
 @@ -0,0 +1,54 @@
@@ -3938,7 +4005,7 @@ index 000000000..2d6fe13c8
 +#endif // QGSWASMPRESET_H
 diff --git a/src/app/qgswasmstaticplugins.cpp b/src/app/qgswasmstaticplugins.cpp
 new file mode 100644
-index 000000000..ded541a5b
+index 00000000..ded541a5
 --- /dev/null
 +++ b/src/app/qgswasmstaticplugins.cpp
 @@ -0,0 +1,87 @@
@@ -4031,7 +4098,7 @@ index 000000000..ded541a5b
 +#endif // __EMSCRIPTEN__
 diff --git a/src/app/qgswasmstaticplugins.h b/src/app/qgswasmstaticplugins.h
 new file mode 100644
-index 000000000..bf2a3d66b
+index 00000000..bf2a3d66
 --- /dev/null
 +++ b/src/app/qgswasmstaticplugins.h
 @@ -0,0 +1,53 @@
@@ -4089,7 +4156,7 @@ index 000000000..bf2a3d66b
 +#endif // __EMSCRIPTEN__
 +#endif // QGSWASMSTATICPLUGINS_H
 diff --git a/src/app/qgswelcomescreen.cpp b/src/app/qgswelcomescreen.cpp
-index d25114ec7..92362789b 100644
+index d25114ec..92362789 100644
 --- a/src/app/qgswelcomescreen.cpp
 +++ b/src/app/qgswelcomescreen.cpp
 @@ -16,6 +16,7 @@
@@ -4117,7 +4184,7 @@ index d25114ec7..92362789b 100644
    {
      hide();
 diff --git a/src/core/CMakeLists.txt b/src/core/CMakeLists.txt
-index 85d98b6a2..f3ef513d1 100644
+index 85d98b6a..f3ef513d 100644
 --- a/src/core/CMakeLists.txt
 +++ b/src/core/CMakeLists.txt
 @@ -2287,6 +2287,16 @@ if(WITH_AUTH)
@@ -4138,7 +4205,7 @@ index 85d98b6a2..f3ef513d1 100644
  
  set(QGIS_CORE_PRIVATE_HDRS
 diff --git a/src/core/auth/qgsauthconfig.cpp b/src/core/auth/qgsauthconfig.cpp
-index 68f01363e..9d3da3600 100644
+index 68f01363..9d3da360 100644
 --- a/src/core/auth/qgsauthconfig.cpp
 +++ b/src/core/auth/qgsauthconfig.cpp
 @@ -25,7 +25,11 @@
@@ -4164,7 +4231,7 @@ index 68f01363e..9d3da3600 100644
  //////////////////////////////////////////////////////
  // QgsPkiBundle
 diff --git a/src/core/auth/qgsauthmanager.cpp b/src/core/auth/qgsauthmanager.cpp
-index 835c209c6..ec4a26105 100644
+index 835c209c..ec4a2610 100644
 --- a/src/core/auth/qgsauthmanager.cpp
 +++ b/src/core/auth/qgsauthmanager.cpp
 @@ -4761,3 +4761,16 @@ QgsAuthConfigurationStorage *QgsAuthManager::firstStorageWithCapability( Qgis::A
@@ -4185,7 +4252,7 @@ index 835c209c6..ec4a26105 100644
 +}
 +#endif
 diff --git a/src/core/maprenderer/qgsmaprendererparalleljob.cpp b/src/core/maprenderer/qgsmaprendererparalleljob.cpp
-index 53600c269..df66f4928 100644
+index 53600c26..df66f492 100644
 --- a/src/core/maprenderer/qgsmaprendererparalleljob.cpp
 +++ b/src/core/maprenderer/qgsmaprendererparalleljob.cpp
 @@ -14,6 +14,9 @@
@@ -4255,7 +4322,7 @@ index 53600c269..df66f4928 100644
      return;
  
 diff --git a/src/core/network/qgsnetworkaccessmanager.cpp b/src/core/network/qgsnetworkaccessmanager.cpp
-index f738f050c..6d6f0fbff 100644
+index f738f050..6d6f0fbf 100644
 --- a/src/core/network/qgsnetworkaccessmanager.cpp
 +++ b/src/core/network/qgsnetworkaccessmanager.cpp
 @@ -347,7 +347,12 @@ QNetworkReply *QgsNetworkAccessManager::createRequest( QNetworkAccessManager::Op
@@ -4272,7 +4339,7 @@ index f738f050c..6d6f0fbff 100644
  #ifndef QT_NO_SSL
    const bool ishttps = modifiedRequest.url().scheme().compare( "https"_L1, Qt::CaseInsensitive ) == 0;
 diff --git a/src/core/network/qgsnewsfeedparser.cpp b/src/core/network/qgsnewsfeedparser.cpp
-index 7b65f8a01..26b843987 100644
+index 7b65f8a0..26b84398 100644
 --- a/src/core/network/qgsnewsfeedparser.cpp
 +++ b/src/core/network/qgsnewsfeedparser.cpp
 @@ -13,6 +13,7 @@
@@ -4292,7 +4359,7 @@ index 7b65f8a01..26b843987 100644
    // first thing we do is populate with existing entries
    readStoredEntries();
 diff --git a/src/core/pointcloud/qgspointcloudlayerprofilegenerator.cpp b/src/core/pointcloud/qgspointcloudlayerprofilegenerator.cpp
-index 2b1dad63b..dba043601 100644
+index 2b1dad63..dba04360 100644
 --- a/src/core/pointcloud/qgspointcloudlayerprofilegenerator.cpp
 +++ b/src/core/pointcloud/qgspointcloudlayerprofilegenerator.cpp
 @@ -230,7 +230,7 @@ struct _GEOSQueryCallbackData
@@ -4305,7 +4372,7 @@ index 2b1dad63b..dba043601 100644
    reinterpret_cast<_GEOSQueryCallbackData *>( userdata )->list->append( reinterpret_cast<const QgsPointCloudLayerProfileResults::PointResult *>( item ) );
  }
 diff --git a/src/core/providers/ogr/qgsogrprovidermetadata.cpp b/src/core/providers/ogr/qgsogrprovidermetadata.cpp
-index b0e161732..f6b0d993c 100644
+index b0e16173..f6b0d993 100644
 --- a/src/core/providers/ogr/qgsogrprovidermetadata.cpp
 +++ b/src/core/providers/ogr/qgsogrprovidermetadata.cpp
 @@ -887,7 +887,14 @@ QList<QgsProviderSublayerDetails> QgsOgrProviderMetadata::querySublayers( const
@@ -4326,7 +4393,7 @@ index b0e161732..f6b0d993c 100644
      forceDeepScanDir = it.hasNext();
 diff --git a/src/core/qgswasmtrace.h b/src/core/qgswasmtrace.h
 new file mode 100644
-index 000000000..448662e56
+index 00000000..448662e5
 --- /dev/null
 +++ b/src/core/qgswasmtrace.h
 @@ -0,0 +1,25 @@
@@ -4356,7 +4423,7 @@ index 000000000..448662e56
 +
 +#endif // QGSWASMTRACE_H
 diff --git a/src/core/textrenderer/qgsfontmanager.cpp b/src/core/textrenderer/qgsfontmanager.cpp
-index efea127df..3675d40af 100644
+index efea127d..3675d40a 100644
 --- a/src/core/textrenderer/qgsfontmanager.cpp
 +++ b/src/core/textrenderer/qgsfontmanager.cpp
 @@ -14,6 +14,7 @@
@@ -4384,7 +4451,7 @@ index efea127df..3675d40af 100644
      return false;
  
 diff --git a/src/gui/CMakeLists.txt b/src/gui/CMakeLists.txt
-index ff5e015b9..33cb024a8 100644
+index ff5e015b..33cb024a 100644
 --- a/src/gui/CMakeLists.txt
 +++ b/src/gui/CMakeLists.txt
 @@ -1919,6 +1919,41 @@ endif()
@@ -4430,7 +4497,7 @@ index ff5e015b9..33cb024a8 100644
    ${QGIS_GUI_SRCS} ${QGIS_GUI_HDRS} ${QGIS_GUI_PRIVATE_HDRS}
  )
 diff --git a/src/gui/auth/qgsautheditorwidgets.cpp b/src/gui/auth/qgsautheditorwidgets.cpp
-index 7ca0bebcd..0321ba687 100644
+index 7ca0bebc..0321ba68 100644
 --- a/src/gui/auth/qgsautheditorwidgets.cpp
 +++ b/src/gui/auth/qgsautheditorwidgets.cpp
 @@ -18,7 +18,9 @@
@@ -4458,7 +4525,7 @@ index 7ca0bebcd..0321ba687 100644
  
  void QgsAuthEditorWidgets::btnAuthPlugins_clicked()
 diff --git a/src/gui/codeeditors/qgscodeeditorwidget.cpp b/src/gui/codeeditors/qgscodeeditorwidget.cpp
-index 2ee1ddc87..e5019b5b2 100644
+index 2ee1ddc8..e5019b5b 100644
 --- a/src/gui/codeeditors/qgscodeeditorwidget.cpp
 +++ b/src/gui/codeeditors/qgscodeeditorwidget.cpp
 @@ -35,7 +35,9 @@
@@ -4490,7 +4557,7 @@ index 2ee1ddc87..e5019b5b2 100644
    if ( useFallback )
    {
 diff --git a/src/gui/devtools/networklogger/qgsnetworklogger.cpp b/src/gui/devtools/networklogger/qgsnetworklogger.cpp
-index 97b241aca..6c685b292 100644
+index 97b241ac..6c685b29 100644
 --- a/src/gui/devtools/networklogger/qgsnetworklogger.cpp
 +++ b/src/gui/devtools/networklogger/qgsnetworklogger.cpp
 @@ -57,7 +57,9 @@ void QgsNetworkLogger::enableLogging( bool enabled )
@@ -4530,7 +4597,7 @@ index 97b241aca..6c685b292 100644
  QgsDevToolsModelNode *QgsNetworkLogger::index2node( const QModelIndex &index ) const
  {
 diff --git a/src/gui/devtools/networklogger/qgsnetworklogger.h b/src/gui/devtools/networklogger/qgsnetworklogger.h
-index e4247f49a..c436cc02e 100644
+index e4247f49..c436cc02 100644
 --- a/src/gui/devtools/networklogger/qgsnetworklogger.h
 +++ b/src/gui/devtools/networklogger/qgsnetworklogger.h
 @@ -109,7 +109,9 @@ class GUI_EXPORT QgsNetworkLogger : public QAbstractItemModel
@@ -4544,7 +4611,7 @@ index e4247f49a..c436cc02e 100644
    private:
      //! Returns index for a given node
 diff --git a/src/gui/devtools/networklogger/qgsnetworkloggernode.cpp b/src/gui/devtools/networklogger/qgsnetworkloggernode.cpp
-index c8b0e716c..2dfdfb1e9 100644
+index c8b0e716..2dfdfb1e 100644
 --- a/src/gui/devtools/networklogger/qgsnetworkloggernode.cpp
 +++ b/src/gui/devtools/networklogger/qgsnetworkloggernode.cpp
 @@ -239,10 +239,12 @@ QVariant QgsNetworkLoggerRequestGroup::toVariant() const
@@ -4590,7 +4657,7 @@ index c8b0e716c..2dfdfb1e9 100644
  }
 +#endif
 diff --git a/src/gui/devtools/networklogger/qgsnetworkloggernode.h b/src/gui/devtools/networklogger/qgsnetworkloggernode.h
-index fcc3a4523..71b49a1c5 100644
+index fcc3a452..71b49a1c 100644
 --- a/src/gui/devtools/networklogger/qgsnetworkloggernode.h
 +++ b/src/gui/devtools/networklogger/qgsnetworkloggernode.h
 @@ -145,7 +145,9 @@ class GUI_EXPORT QgsNetworkLoggerRequestGroup final : public QgsDevToolsModelGro
@@ -4620,7 +4687,7 @@ index fcc3a4523..71b49a1c5 100644
  
  #endif // QGSNETWORKLOGGERNODE_H
 diff --git a/src/gui/editorwidgets/qgsdatetimeedit.cpp b/src/gui/editorwidgets/qgsdatetimeedit.cpp
-index ee2bee5b0..7893b1792 100644
+index ee2bee5b..7893b179 100644
 --- a/src/gui/editorwidgets/qgsdatetimeedit.cpp
 +++ b/src/gui/editorwidgets/qgsdatetimeedit.cpp
 @@ -360,9 +360,10 @@ void QgsDateTimeEdit::setDateTime( const QDateTime &dateTime )
@@ -4636,7 +4703,7 @@ index ee2bee5b0..7893b1792 100644
  #endif
  
 diff --git a/src/gui/qgshelp.cpp b/src/gui/qgshelp.cpp
-index a7cac820b..8393d77a8 100644
+index a7cac820..8393d77a 100644
 --- a/src/gui/qgshelp.cpp
 +++ b/src/gui/qgshelp.cpp
 @@ -29,8 +29,10 @@
@@ -4651,7 +4718,7 @@ index a7cac820b..8393d77a8 100644
  #include <QString>
  #include <QTcpSocket>
 diff --git a/src/gui/qgsmapcanvas.cpp b/src/gui/qgsmapcanvas.cpp
-index 1a63e5023..38e7db3d2 100644
+index 1a63e502..38e7db3d 100644
 --- a/src/gui/qgsmapcanvas.cpp
 +++ b/src/gui/qgsmapcanvas.cpp
 @@ -16,6 +16,7 @@ email                : sherman at mrcc.com
@@ -4711,7 +4778,7 @@ index 1a63e5023..38e7db3d2 100644
  
    QDomNodeList nodes = doc.elementsByTagName( u"mapcanvas"_s );
 diff --git a/src/native/CMakeLists.txt b/src/native/CMakeLists.txt
-index 8631b5ae4..f91be84e3 100644
+index 8631b5ae..f91be84e 100644
 --- a/src/native/CMakeLists.txt
 +++ b/src/native/CMakeLists.txt
 @@ -7,7 +7,7 @@ if (IOS)
@@ -4742,7 +4809,7 @@ index 8631b5ae4..f91be84e3 100644
  endif()
  
 diff --git a/src/plugins/CMakeLists.txt b/src/plugins/CMakeLists.txt
-index 34c331856..878ac85e4 100644
+index 34c33185..878ac85e 100644
 --- a/src/plugins/CMakeLists.txt
 +++ b/src/plugins/CMakeLists.txt
 @@ -6,6 +6,14 @@ endif()
@@ -4761,7 +4828,7 @@ index 34c331856..878ac85e4 100644
  add_subdirectory(geometry_checker)
  
 diff --git a/src/plugins/geometry_checker/CMakeLists.txt b/src/plugins/geometry_checker/CMakeLists.txt
-index 7ad5f3f25..c2cb3570a 100644
+index 7ad5f3f2..c2cb3570 100644
 --- a/src/plugins/geometry_checker/CMakeLists.txt
 +++ b/src/plugins/geometry_checker/CMakeLists.txt
 @@ -32,7 +32,7 @@ set (geometrychecker_RCCS
@@ -4787,7 +4854,7 @@ index 7ad5f3f25..c2cb3570a 100644
 +  target_compile_definitions(plugin_geometrychecker PRIVATE QGIS_PLUGIN_STATIC_NAME=plugin_geometrychecker)
 +endif()
 diff --git a/src/plugins/geometry_checker/qgsgeometrycheckerplugin.cpp b/src/plugins/geometry_checker/qgsgeometrycheckerplugin.cpp
-index d2d3d6b98..faed6d16f 100644
+index d2d3d6b9..faed6d16 100644
 --- a/src/plugins/geometry_checker/qgsgeometrycheckerplugin.cpp
 +++ b/src/plugins/geometry_checker/qgsgeometrycheckerplugin.cpp
 @@ -65,48 +65,48 @@ void QgsGeometryCheckerPlugin::unload()
@@ -4848,7 +4915,7 @@ index d2d3d6b98..faed6d16f 100644
    delete pluginPointer;
  }
 diff --git a/src/plugins/qgisplugin.h b/src/plugins/qgisplugin.h
-index 055036a9b..aa2308f65 100644
+index 055036a9..aa2308f6 100644
 --- a/src/plugins/qgisplugin.h
 +++ b/src/plugins/qgisplugin.h
 @@ -185,4 +185,19 @@ typedef const QString *create_date_t();
@@ -4872,7 +4939,7 @@ index 055036a9b..aa2308f65 100644
 +
  #endif // QGISPLUGIN_H
 diff --git a/src/plugins/topology/CMakeLists.txt b/src/plugins/topology/CMakeLists.txt
-index 73c6ef4d3..a7726d9c7 100644
+index 73c6ef4d..a7726d9c 100644
 --- a/src/plugins/topology/CMakeLists.txt
 +++ b/src/plugins/topology/CMakeLists.txt
 @@ -23,7 +23,7 @@ set (topol_RCCS  topol.qrc)
@@ -4898,7 +4965,7 @@ index 73c6ef4d3..a7726d9c7 100644
 +  target_compile_definitions(plugin_topology PRIVATE QGIS_PLUGIN_STATIC_NAME=plugin_topology)
 +endif()
 diff --git a/src/plugins/topology/topol.cpp b/src/plugins/topology/topol.cpp
-index b66ccd0ab..583a65f11 100644
+index b66ccd0a..583a65f1 100644
 --- a/src/plugins/topology/topol.cpp
 +++ b/src/plugins/topology/topol.cpp
 @@ -140,48 +140,48 @@ void Topol::unload()

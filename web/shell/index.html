@@ -131,8 +131,9 @@
     //   share.js        stored snapshots: ?share=<id>, project_share, share_refresh
     //   workspace.js    the page's panel (front door of the web layer)   debug.js   web + QGIS logs, timings, memory (a workspace view)
     //   qgis-shell.js preset, window.qgis (tool contract), loading page, web plugins, agent transport, startup
+    //   memory.js     the shared 4 GiB wasm heap: telemetry, cache purge and recovery from render OOM
     //   agent/agent.js (module)  the web agent; talks to QGIS only through window.qgis, renders into the workspace
-    ['qtloader.js', 'qgis.js', 'progress.js', 'loading.js', 'cloudfs.js', 'pyqgis.js', 'link.js', 'sources.js', 'sources-overpass.js', 'share.js', 'workspace.js', 'debug.js', 'qgis-shell.js'].forEach(function (src) {
+    ['qtloader.js', 'qgis.js', 'progress.js', 'loading.js', 'cloudfs.js', 'pyqgis.js', 'link.js', 'sources.js', 'sources-overpass.js', 'share.js', 'workspace.js', 'debug.js', 'qgis-shell.js', 'memory.js'].forEach(function (src) {
       var s = document.createElement('script'); s.src = src; s.async = false; document.body.appendChild(s);
     });
     var m = document.createElement('script'); m.type = 'module'; m.src = 'agent/agent.js'; document.body.appendChild(m);
