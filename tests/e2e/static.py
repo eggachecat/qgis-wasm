@@ -55,6 +55,24 @@ def main():
             stats = page.evaluate("window.qgisLoadStats.files['qgis.wasm']")
             check("bytes counted match the manifest", stats["wire"] == entry["gz"] and stats["loaded"] == entry["size"], f"wire={stats['wire']}")
 
+            # throttled: the progress must move while qgis.wasm downloads (chunks report bytes as they arrive, not per chunk)
+            page3 = browser.new_context(viewport={"width": 1200, "height": 800}).new_page()
+            cdp = page3.context.new_cdp_session(page3)
+            cdp.send("Network.enable")
+            cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 20, "downloadThroughput": 4 * 1024 * 1024, "uploadThroughput": 1024 * 1024})
+            page3.goto(f"http://127.0.0.1:{args.port}/index.html", wait_until="domcontentloaded")
+            mids, seen, speed = 0, [], []
+            for _ in range(80):
+                s = page3.evaluate("window.qgisLoadStats?.files?.['qgis.wasm']?.loaded || 0")
+                seen.append(s)
+                if 5_000_000 < s < 125_000_000: mids += 1
+                t = page3.evaluate("document.querySelector('#ld-speed')?.textContent || ''")
+                if t: speed.append(t)
+                if page3.evaluate("window.qgisStatus === 'loaded'"): break
+                page3.wait_for_timeout(250)
+            check("progress moves while qgis.wasm downloads", mids >= 3, f"{mids} intermediate samples, max {max(seen) if seen else 0}")
+            check("the speed label shows expanded and wire rates", bool(speed) and "wire" in speed[0], ", ".join(speed[:3]))
+
             page2 = browser.new_context(viewport={"width": 1200, "height": 800}).new_page()
             page2.goto(f"http://127.0.0.1:{args.port + 1}/index.html", wait_until="domcontentloaded")
             page2.wait_for_function("() => (document.querySelector('#loading')?.innerText || '').includes('SHA-256')", timeout=60000)
