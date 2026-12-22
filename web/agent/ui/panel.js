@@ -63,7 +63,14 @@ export function mountPanel(agent, { container = document.body, screen = null, st
 
   // --- chat view
   const empty = h('div', { class: 'qa-empty' });
-  const list = h('div', { class: 'qa-view qa-view-chat' }, empty);
+  // a persistent setup card when the agent has no model: messages may still be on screen (the configuration can be
+  // cleared at any time), and the plain "Error: the agent is not configured" chat line was easy to miss
+  const setupBanner = h('div', { class: 'qa-setup qa-setup-banner', role: 'alert', hidden: '' },
+    h('div', { class: 'qa-setup-icon', html: I.warn }),
+    h('div', { class: 'qa-setup-text' }, h('b', {}, 'The agent is not configured'), h('span', {}, 'Add a model in the agent settings to start a conversation.')),
+    h('button', { class: 'qa-btn primary', onclick: () => setView('settings') }, 'Configure'),
+  );
+  const list = h('div', { class: 'qa-view qa-view-chat' }, setupBanner, empty);
   // --- settings view
   const settings = h('div', { class: 'qa-view qa-view-settings' });
 
@@ -157,20 +164,39 @@ export function mountPanel(agent, { container = document.body, screen = null, st
 
   // ------------------------------------------------------------------ status line
   function updateStatus(st) {
-    const state = !st.configured ? 'error' : st.busy ? 'busy' : 'ready';
+    const state = !st.configured ? 'warn' : st.busy ? 'busy' : 'ready';
+    root.dataset.configured = String(!!st.configured);
     dot.dataset.state = state;
     const mcp = st.mcpServers.length ? ` · MCP ${st.mcpServers.filter((s) => s.ready).length}/${st.mcpServers.length}` : '';
-    sub.textContent = st.configured ? `${st.model} · ${st.tools} tools${mcp}${st.host === 'remote' ? ' · remote' : ''}` : 'not configured — open settings';
-    if (embedded) workspace.setSubtitle(`${state === 'busy' ? 'working · ' : state === 'error' ? 'agent not configured · ' : ''}${sub.textContent}`);
+    sub.textContent = st.configured ? `${st.model} · ${st.tools} tools${mcp}${st.host === 'remote' ? ' · remote' : ''}` : 'no model configured';
+    if (embedded) workspace.setSubtitle(state === 'warn' ? '⚠ no model configured' : `${state === 'busy' ? 'working · ' : ''}${sub.textContent}`);
     sendBtn.dataset.mode = st.busy ? 'stop' : 'send';
     sendBtn.innerHTML = st.busy ? I.stop : I.send;
-    sendBtn.title = st.busy ? 'Stop' : 'Send';
+    sendBtn.title = st.busy ? 'Stop' : st.configured ? 'Send' : 'Configure a model first';
+    composer.dataset.unconfigured = String(!st.configured);
+    input.placeholder = st.configured ? 'Ask the agent… (/ for commands)' : 'Configure a model to send…';
     renderEmpty();
   }
   function renderEmpty() {
     const show = agent.messages.length === 0;
+    const unc = !agent.configured;
+    setupBanner.hidden = !(unc && !show); // with messages the compact banner sits above them; empty → the hero below
     empty.style.display = show ? '' : 'none';
     if (!show) return;
+    if (unc) {
+      empty.className = 'qa-empty qa-empty-setup';
+      empty.replaceChildren(
+        h('div', { class: 'qa-setup qa-setup-hero' },
+          h('div', { class: 'qa-setup-icon', html: I.warn }),
+          h('h3', {}, 'The agent is not configured'),
+          h('p', {}, 'No model or endpoint is set. Add an OpenAI-compatible, Anthropic or Ollama model in the agent settings — or set the ', h('code', {}, 'agent'), ' section in the deployment preset.'),
+          h('button', { class: 'qa-btn primary qa-setup-cta', onclick: () => setView('settings') }, h('span', { class: 'qa-btn-ico', html: I.gear }), 'Configure agent'),
+          h('p', { class: 'qa-note' }, 'QGIS itself works normally; only the assistant needs a model.'),
+        ),
+      );
+      return;
+    }
+    empty.className = 'qa-empty';
     const chips = agent.suggestions().slice(0, 6);
     empty.replaceChildren(
       h('div', { class: 'qa-logo', style: 'width:44px;height:44px;margin:0 auto;border-radius:12px', html: I.spark }),
@@ -278,6 +304,7 @@ export function mountPanel(agent, { container = document.body, screen = null, st
     const text = input.value.trim();
     if (!text) return;
     if (agent.busy) return;
+    if (!agent.configured) { setView('settings'); return; } // keep the typed text: configure a model, then send
     input.value = ''; autosize(); hideCmds();
     try { await agent.ask(text); } catch (e) { agent.pushMessage({ role: 'assistant', text: `Error: ${e.message}`, error: true }); }
   }
@@ -338,6 +365,10 @@ export function mountPanel(agent, { container = document.body, screen = null, st
       renderSettings();
     };
     settings.replaceChildren(
+      ...(agent.configured ? [] : [h('div', { class: 'qa-setup qa-setup-settings' },
+        h('div', { class: 'qa-setup-icon', html: I.warn }),
+        h('div', { class: 'qa-setup-text' }, h('b', {}, 'No model configured yet'), h('span', {}, 'Fill in the model and endpoint below, then Save. The key stays in this browser.')),
+      )]),
       h('div', { class: 'qa-section' }, 'Model'),
       field('Provider', provider), field('Model', model), field('Base URL', baseUrl), field('API key', apiKey),
       h('div', { class: 'qa-section' }, 'Your instructions'), field('Added to every conversation', instructions),

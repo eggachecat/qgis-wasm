@@ -156,6 +156,8 @@ export default {
 
 `ui/panel.js` 只用 `AgentRuntime` 的事件和方法（§4.1）。要换成 assistant-ui / React 门户：保留 `core/`，把 `agent.js` 里的 `mountPanel()` 换成你的组件；`createAgent()` 不关心页面长什么样。独立页 `agent/agent.html` 就是"没有 QGIS 的页面 + 同一个 runtime"。
 
+默认面板把"没有配置模型"当作设置状态，而不是运行时错误：没有模型时，对话区显示一张琥珀色设置卡片（"The agent is not configured"）和 **Configure agent** 按钮；如果已经有消息，就在消息上方粘一条横幅。输入框会变成琥珀色并提示"Configure a model to send…"，发送会直接打开设置，而不是在对话里追加 `Error: the agent is not configured…`；设置页顶部也有同样的提示，工作区头部副标题显示"⚠ no model configured"。非 UI 调用方（`assistant_ask`、`?ask=`）仍会收到 runtime 的异常——这只是面板的呈现方式。
+
 ## 6. 入口一览
 
 | 入口 | 用法 |
@@ -174,7 +176,7 @@ export default {
 ## 7. 测试
 
 - `tests/mock-llm.mjs`：脚本化模型，同时实现 Responses API 与 Chat Completions（流式 / 非流式），按用户话术决定调哪个工具、回什么。
-- `tests/e2e/agent.py`（28 项）：启动与发现（来源计数、技能命令、bridgeApi）、工作区里的 agent（按钮、槽位、头部按钮；浮动卡片（画布宽度不变、占满高度、拖动/缩放/记忆、无弹出按钮）与停靠模式（画布让位）、`assistant_ask` 工具循环、MCP → 技能链路、审批允许/拒绝、斜杠命令、键入发送与图片结果、切换 provider、用户配置落 localStorage、上传 → 技能工具、`layer_statistics`、独立页远程宿主。
+- `tests/e2e/agent.py`（34 项）：启动与发现（来源计数、技能命令、bridgeApi）、工作区里的 agent（按钮、槽位、头部按钮；浮动卡片（画布宽度不变、占满高度、拖动/缩放/记忆、无弹出按钮）与停靠模式（画布让位）、`assistant_ask` 工具循环、MCP → 技能链路、审批允许/拒绝、斜杠命令、键入发送与图片结果、切换 provider、用户配置落 localStorage、上传 → 技能工具、`layer_statistics`、未配置模型时的设置卡片/横幅（发送打开设置而不是红色报错）、独立页远程宿主。
 - `tests/e2e/features.py --llm`：真实网关 + 模拟目录 MCP，验证提示词和真实模型配合。
 
 ## 8. 取舍与已知限制

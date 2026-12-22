@@ -156,6 +156,8 @@ export default {
 
 `ui/panel.js` uses only `AgentRuntime` events and methods (§4.1). To switch to assistant-ui / a React portal: keep `core/` and replace `mountPanel()` in `agent.js` with your component; `createAgent()` does not care what the page looks like. The standalone page `agent/agent.html` is exactly "a page without QGIS + the same runtime".
 
+The default panel treats "no model configured" as a setup state, not a runtime error. With no model, the conversation slot shows an amber setup card ("The agent is not configured") with a **Configure agent** button; if messages are already on screen, a sticky banner sits above them. The composer turns amber and reads "Configure a model to send…", sending opens the settings instead of appending `Error: the agent is not configured…`, the settings view starts with the same hint, and the workspace header subtitle says "⚠ no model configured". Non-UI callers (`assistant_ask`, `?ask=`) still get the runtime's exception — this is only how the panel presents it.
+
 ## 6. Entry points at a glance
 
 | Entry point | Usage |
@@ -174,7 +176,7 @@ export default {
 ## 7. Tests
 
 - `tests/mock-llm.mjs`: a scripted model that implements both the Responses API and Chat Completions (streaming / non-streaming) and decides which tool to call and what to answer from the user's wording.
-- `tests/e2e/agent.py` (28 checks): startup and discovery (source counts, skill commands, bridgeApi), the agent in the workspace (button, slot, header buttons; floating card (canvas width unchanged, full height, drag/resize/memory, no pop-out button) and docked mode (the canvas yields space), the `assistant_ask` tool loop, MCP → skill chain, approval allow/deny, slash commands, typed send and image results, provider switching, user config persisted to localStorage, upload → skill tool, `layer_statistics`, the standalone page's remote host).
+- `tests/e2e/agent.py` (34 checks): startup and discovery (source counts, skill commands, bridgeApi), the agent in the workspace (button, slot, header buttons; floating card (canvas width unchanged, full height, drag/resize/memory, no pop-out button) and docked mode (the canvas yields space), the `assistant_ask` tool loop, MCP → skill chain, approval allow/deny, slash commands, typed send and image results, provider switching, user config persisted to localStorage, upload → skill tool, `layer_statistics`, the no-model setup card/banner (sending opens settings instead of a red error), the standalone page's remote host).
 - `tests/e2e/features.py --llm`: real gateway + mock catalogue MCP, verifying that the prompt works together with a real model.
 
 ## 8. Trade-offs and known limitations

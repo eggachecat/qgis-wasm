@@ -121,7 +121,7 @@ python3 tests/e2e/features.py [--llm]
 #  Share 与 Data sources 菜单、工作区（菜单、集合一键上图、链接）、加载页的字节数、无 JSPI 的预检页、.br 旁路文件协商；
 #  --llm：Web Agent 通过网关的真实模型 + 模拟目录 MCP 服务器完成"搜索 → 加载 → 缩放"
 python3 tests/e2e/agent.py
-#  Web Agent（28 项）：脚本化模拟模型（tests/mock-llm.mjs）——工具发现、工作区里的 agent（卡片 / 停靠布局）、工具循环、MCP → 技能、审批、斜杠命令、两种 provider、用户配置、上传、独立页远程操控
+#  Web Agent（34 项）：脚本化模拟模型（tests/mock-llm.mjs）——工具发现、工作区里的 agent（卡片 / 停靠布局）、工具循环、MCP → 技能、审批、斜杠命令、两种 provider、用户配置、上传、独立页远程操控、未配置模型时的设置卡片/横幅
 python3 tests/e2e/warm.py
 #  冷启动 vs 热启动（同一浏览器档案）：第二次 qgis.wasm/.data/.js 只传 ETag 校验头，主窗口 ≈1 s（冷启动 1.4 s 起，取决于浏览器写缓存的磁盘速度）
 python3 tests/e2e/memory.py

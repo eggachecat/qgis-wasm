@@ -122,8 +122,8 @@ python3 tests/e2e/features.py [--llm]
 #  the preflight page without JSPI, .br sidecar negotiation, on-demand files;
 #  --llm: the Web Agent with the model named in the preset's agent section + a mock catalogue MCP server completes "search → load → zoom"
 python3 tests/e2e/agent.py
-#  Web Agent (28 checks) against a scripted mock model (tests/mock-llm.mjs): tool discovery, the agent inside the workspace (card / dock layout), tool loop, MCP → skill,
-#  approvals, slash commands, both providers, user configuration, upload, remote control from the standalone page
+#  Web Agent (34 checks) against a scripted mock model (tests/mock-llm.mjs): tool discovery, the agent inside the workspace (card / dock layout), tool loop, MCP → skill,
+#  approvals, slash commands, both providers, user configuration, upload, the no-model setup card/banner, remote control from the standalone page
 python3 tests/e2e/warm.py
 #  cold vs warm start in one browser profile: the second load moves only ETag revalidation headers for qgis.wasm/.data/.js and the main window is up in ≈1 s
 #  (cold: from 1.4 s, bounded by the disk the browser writes its cache to, not by wasm compilation)
