@@ -15,6 +15,7 @@ CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
 OUT = ROOT / "build/test-static"
 BAD = ROOT / "build/test-static-bad"
 CANVASES = "document.querySelector('#qt-shadow-container')?.shadowRoot?.querySelectorAll('canvas').length || 0"
+BR = ROOT / "build/test-static-br"
 
 
 def main():
@@ -38,8 +39,20 @@ def main():
     bad_manifest["files"]["qgis.wasm"]["sha256Gz"] = "0" * 64
     (BAD / "qgis.bundle.json").write_text(json.dumps(bad_manifest, indent=1))
 
+    # a static manifest that still lists the .br size from the build (the GitHub Pages export used to): the loader
+    # must use the .gz size, otherwise it downloads only part of the .gz and fails the SHA-256 check
+    shutil.rmtree(BR, ignore_errors=True)
+    shutil.copytree(OUT, BR)
+    br_manifest = json.loads((BR / "qgis.bundle.json").read_text())
+    bin_manifest = json.loads((ROOT / "build/qgis/output/bin/qgis.bundle.json").read_text())
+    for n in ("qgis.wasm", "qgis.data"):
+        br = (bin_manifest["files"].get(n) or {}).get("br") or max(1, br_manifest["files"][n]["gz"] // 3)
+        br_manifest["files"][n]["br"] = br
+    (BR / "qgis.bundle.json").write_text(json.dumps(br_manifest, indent=1))
+
     server = subprocess.Popen(["node", str(ROOT / "scripts/serve.mjs"), "--port", str(args.port), "--dir", os.path.relpath(OUT, ROOT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     bad_server = subprocess.Popen(["node", str(ROOT / "scripts/serve.mjs"), "--port", str(args.port + 1), "--dir", os.path.relpath(BAD, ROOT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    br_server = subprocess.Popen(["node", str(ROOT / "scripts/serve.mjs"), "--port", str(args.port + 2), "--dir", os.path.relpath(BR, ROOT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     time.sleep(1.5)
     try:
         with sync_playwright() as p:
@@ -80,9 +93,16 @@ def main():
             page2.wait_for_function("() => (document.querySelector('#loading')?.innerText || '').includes('SHA-256')", timeout=60000)
             text = page2.evaluate("document.querySelector('#loading').innerText")
             check("a tampered archive is rejected with a SHA-256 message", "SHA-256 mismatch" in text, text[:120].replace("\n", " / "))
+
+            page4 = browser.new_context(viewport={"width": 1200, "height": 800}).new_page()
+            page4.goto(f"http://127.0.0.1:{args.port + 2}/index.html", wait_until="domcontentloaded")
+            page4.wait_for_function(f"() => ({CANVASES}) > 0 || window.qgisStatus === 'exited'", timeout=args.timeout * 1000)
+            check("a static manifest that still lists the .br size loads (.gz size used)", page4.evaluate("window.qgisStatus") == "loaded")
+            st4 = page4.evaluate("window.qgisLoadStats.files['qgis.wasm']")
+            check("the counted wire bytes are the .gz size, not the .br size", st4["wire"] == entry["gz"] and st4["loaded"] == entry["size"], f"wire={st4['wire']} br={br_manifest['files']['qgis.wasm']['br']} gz={entry['gz']}")
             browser.close()
     finally:
-        server.terminate(); bad_server.terminate()
+        server.terminate(); bad_server.terminate(); br_server.terminate()
     failed = [n for n, ok in results if not ok]
     print("OK" if not failed else f"FAILED: {failed}")
     sys.exit(1 if failed else 0)

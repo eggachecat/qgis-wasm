@@ -29,7 +29,10 @@ git worktree add --detach -q "$WT" HEAD
   # the manifest tells loading.js which files exist only compressed
   node -e '
     const fs = require("fs"); const m = JSON.parse(fs.readFileSync("qgis.bundle.json", "utf8"));
-    for (const n of Object.keys(m.files || {})) if (fs.existsSync(n + ".gz") && !fs.existsSync(n)) m.files[n].static = "gz";
+    for (const n of Object.keys(m.files || {})) {
+      delete m.files[n].br; // .br sidecars are not published here: the loader must not take the .br size for the .gz
+      if (fs.existsSync(n + ".gz") && !fs.existsSync(n)) m.files[n].static = "gz";
+    }
     m.static = true; fs.writeFileSync("qgis.bundle.json", JSON.stringify(m, null, 2));'
   touch .nojekyll
   node "$ROOT/tests/oss-guard.mjs" . --files   # what is about to be published must be clean (presets, brand, pages)
