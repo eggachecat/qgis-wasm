@@ -81,10 +81,14 @@
     for (const name of ['qgis.wasm', 'qgis.data', 'qgis.js']) {
       const e = m && m.files && m.files[name];
       if (!e) continue;
-      const wire = e.br || e.gz || e.size, ready = name === 'qgis.js'; // qgis.js is already running
+      const staticGz = e.static === 'gz';
+      // wire is the size of the file that is actually fetched: on a static host that is the .gz (the manifest may still
+      // list the .br size from the build; using it as the gz length truncated the download and failed the SHA-256 check —
+      // the GitHub Pages bug fixed in the gh-pages export and here)
+      const wire = staticGz ? (e.gz || e.size) : (e.br || e.gz || e.size), ready = name === 'qgis.js'; // qgis.js is already running
       // "static": "gz" (scripts/export-pages.sh): only <name>.gz exists on this host; wrapFetch() inflates it on the page
       // e.url: the compressed file lives on another host (an R2 bucket when the static host cannot take it)
-      files.set(name, { size: e.size, wire, loaded: ready ? e.size : 0, done: ready, t0: 0, t1: 0, li: null, gzOnly: e.static === 'gz' && typeof DecompressionStream === 'function', src: e.url || null,
+      files.set(name, { size: e.size, wire, loaded: ready ? e.size : 0, done: ready, t0: 0, t1: 0, li: null, gzOnly: staticGz && typeof DecompressionStream === 'function', src: e.url || null,
         sha256: e.sha256 || null, sha256Gz: e.sha256Gz || null, version: e.version || null });
       stats.files[name] = { size: e.size, wire, loaded: ready ? e.size : 0, ms: 0 };
     }

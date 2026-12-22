@@ -1,10 +1,9 @@
 {
-  "built": "2026-12-22T01:17:08.913Z",
+  "built": "2026-12-22T11:29:07.091Z",
   "files": {
     "qgis.wasm": {
       "size": 133793928,
       "sha256": "90ce37943489a3aac884d6f2ed4693bbd9fb3c81998ad8a8d021a673e70d6bcd",
-      "br": 30721097,
       "gz": 39064165,
       "sha256Gz": "c9c711f0c1d1c9689405526fc89c1fe24f7b62db243e67afd3fee74dfc58fb26",
       "version": "c9c711f0c1d1c968",
@@ -13,7 +12,6 @@
     "qgis.data": {
       "size": 18770863,
       "sha256": "11900b8ea7ff59a6ec15a8bb6ff3b6adc762350fa54b74b60660c90c05499939",
-      "br": 2931519,
       "gz": 3945717,
       "sha256Gz": "a87f1dc74bf3d530231b2a75e1a14eb97133c4084a603ec6282211fb58565873",
       "version": "a87f1dc74bf3d530",
@@ -22,7 +20,6 @@
     "qgis.js": {
       "size": 432323,
       "sha256": "7472984d5cce210e5c951dd3da900bb813aaa135e550c3a57883a9f73364f0c7",
-      "br": 83084,
       "gz": 91773,
       "sha256Gz": "d92771897239195c59e922ceb46c318397fc0dd7f7060f7319f8ed6a367e15d3",
       "version": "d92771897239195c"
@@ -31,7 +28,6 @@
       "size": 12914688,
       "lazy": true,
       "sha256": "89c2f69f0430cae893dc14167659f7cf256e88c89ddd3c98805ccd189e8a68c9",
-      "br": 4543046,
       "gz": 9077773,
       "sha256Gz": "6c6d5c7781aa3eb3a3a8e2a6337df7e5afb403b94bcfc31dbce0492929282131",
       "version": "6c6d5c7781aa3eb3"
