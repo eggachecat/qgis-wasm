@@ -280,6 +280,12 @@
         const raw = window.qgisDatasets.normalize(rememberUri);
         if (raw !== rememberUri) params = { ...params, [urlKey]: raw };
       }
+      // the preset's vector-tile basemaps (e.g. OpenFreeMap Liberty) are not QGIS connections: QGIS' own vector-tile
+      // style fetch blocks the wasm event loop, so the page fetches the style (through vector_basemap_add) itself
+      if (tool === 'basemaps_use' && params && window.qgisPreset) {
+        const b = (window.qgisPreset.basemaps || []).find((x) => x && x.name === params.name && x.type === 'vectortile');
+        if (b) { tool = 'vector_basemap_add'; params = { name: b.name, styleUrl: b.styleUrl || '', zmin: b.zmin ?? 0, zmax: b.zmax ?? 18 }; }
+      }
       await readyPromise;
       const id = nextId++;
       const json = JSON.stringify(params || {});
@@ -297,6 +303,12 @@
       });
       // layers added straight from a URL (QGIS downloads them): remember the origin so that view_link can reproduce them
       if (rememberUri && Array.isArray(result) && window.qgisLink) for (const l of result) window.qgisLink.remember(l.id, rememberUri);
+      // the page-level vector-tile basemaps join the list the agent, view_link and ?basemap= see
+      if (tool === 'basemaps_list' && Array.isArray(result) && window.qgisPreset) {
+        const have = new Set(result.map((b) => b && b.name));
+        for (const b of window.qgisPreset.basemaps || []) if (b && b.type === 'vectortile' && b.name && !have.has(b.name))
+          result.push({ name: b.name, type: 'vectortile', url: b.url || '', styleUrl: b.styleUrl || '', zmin: b.zmin ?? 0, zmax: b.zmax ?? 18 });
+      }
       return result;
     },
     /** MCP style manifest of all tools: QGIS tools (source "qgis") + page tools (source "shell" or the registrant's) */

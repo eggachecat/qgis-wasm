@@ -273,10 +273,12 @@
     } },
     ...(links().length ? [{ type: 'header', label: 'Links' }, ...links().map((l) => ({ label: l.title || l.url, hint: l.url.replace(/^https?:\/\//, ''), href: l.url }))] : []),
   ];
-  const dataMenu = () => {
+  const dataMenu = async () => {
     const src = window.qgisSources, cloud = window.qgisCloud;
     const list = src ? src.list() : [];
     const mounts = cloud ? cloud.list() : [];
+    let basemaps = [];
+    try { basemaps = await S.qgis.call('basemaps_list'); } catch (e) { /* QGIS still starting */ }
     const collectionsOf = (s) => async () => {
       const cols = await src.collections(s.name);
       return [{ type: 'header', label: `${s.title} — ${cols.length} collections` }, ...(!cols.length ? [{ type: 'note', label: 'No collections; use the search box above.' }] : cols.slice(0, 60).map((c) => ({ icon: I.layers, label: c.title || c.id, hint: c.description ? c.description.slice(0, 80) : c.id, run: async () => {
@@ -303,6 +305,11 @@
         submenu: s.capabilities.collections ? collectionsOf(s) : async () => [{ type: 'header', label: s.title }, { type: 'input', placeholder: `Query ${s.title}… (Enter)`, onEnter: async (q) => { closeMenu(); const r = await src.load(s.name, { q }); await notify('Data sources', `${r.layers.map((l) => l.name).join(', ')} added`, 'success', 8); } }] }))),
       { type: 'header', label: 'Cloud storage' },
       ...(!mounts.length ? [{ type: 'note', label: 'No mounts (preset "mounts" or the mounts_add tool).' }] : mounts.map((m) => ({ icon: I.cloud, label: `${m.path}`, hint: `${m.type} · open it from Browser → Favorites, or Project → Open…`, run: () => copyAndTell('Cloud storage', m.path) }))),
+      { type: 'header', label: 'Basemaps' },
+      ...(!basemaps.length ? [{ type: 'note', label: 'None configured (preset "basemaps").' }] : basemaps.map((b) => ({ icon: I.data, label: b.name, hint: b.type === 'vectortile' ? 'vector tiles · Mapbox GL style' : 'XYZ tiles', run: async () => {
+        await S.qgis.call('basemaps_use', { name: b.name });
+        await notify('Basemap', `${b.name} added`, 'success', 6);
+      } }))),
     ];
   };
   const moreMenu = async () => {
@@ -348,7 +355,7 @@
       h('nav', { class: 'ws-tools', 'aria-label': 'Workspace' },
         tool('project', 'Project: save, share, open, export', I.folder, projectMenu),
         tool('share', 'Share: links, MCP endpoint', I.share, shareMenu),
-        tool('data', 'Data sources and cloud storage', I.data, dataMenu),
+        tool('data', 'Data sources, basemaps and cloud storage', I.data, dataMenu),
         h('span', { class: 'ws-sep' }),
         S.actionsEl,
         tool('more', 'Layout, links, about', I.dots, moreMenu),
@@ -395,11 +402,11 @@
       if (phase === 'low' && S.memDismissed) return;
       if (S.memBar) { S.memBar.remove(); S.memBar = null; }
       const pct = d.limit && d.used ? Math.round((100 * d.used) / d.limit) : 0;
-      S.memBar = h('div', { class: 'ws-crash ws-mem', role: 'alert' },
+      S.memBar = h('div', { class: 'ws-crash ws-mem', role: 'alert', 'data-phase': phase },
         h('span', { class: 'ws-crash-text' }, h('b', {}, phase === 'oom' ? 'QGIS ran out of WebAssembly memory. ' : `QGIS is using ${pct}% of its 4 GiB WebAssembly heap. `),
           phase === 'oom'
             ? `Caches were cleared; the heap never shrinks, so close large layers or reload the tab if the map stays incomplete.`
-            : 'Files opened by download live in that heap — prefer a cloud mount or a streamed URL for big datasets, and clear caches to reuse what can be freed.'),
+            : 'Files opened by download live in that heap — prefer a cloud mount or a streamed URL for big datasets, and clear caches to reuse what can be freed. The heap itself keeps its reservation, so removing layers or reloading is the way to reclaim it.'),
         phase === 'low' ? h('button', { class: 'ws-crash-btn', onclick: () => window.qgisMemory?.purge('manual') }, 'Clear caches') : null,
         h('button', { class: 'ws-crash-btn', onclick: () => location.reload() }, 'Reload'),
         h('button', { class: 'ws-crash-btn', onclick: () => { setOpen(true); showView('debug'); } }, 'Debug view'),
@@ -409,7 +416,16 @@
     window.addEventListener('qgis-memory', (e) => {
       const d = e.detail || {};
       if (d.phase === 'oom' || d.phase === 'low') memBar(d.phase, d);
-      else if (d.phase === 'purged' && d.freedBytes) notify('Caches cleared', `${Math.round(d.freedBytes / 1048576)} MB freed`, 'info', 6);
+      else if (d.phase === 'recovered') {
+        if (S.memBar && S.memBar.dataset.phase === 'low') { S.memBar.remove(); S.memBar = null; }
+      } else if (d.phase === 'purged') {
+        const mbFreed = Math.round((d.freedBytes || 0) / 1048576), gdal = Math.round((d.gdalFreedBytes || 0) / 1048576);
+        notify('Caches cleared', mbFreed > 0
+          ? `${mbFreed} MB freed${gdal ? ` (GDAL cache ${gdal} MB)` : ''}; the WebAssembly heap keeps its reservation.`
+          : 'Nothing to free right now — the WebAssembly heap keeps its reservation; remove layers or reload to reclaim it.', 'info', 7);
+      } else if (d.phase === 'purge-failed') {
+        notify('Caches', `Clearing failed: ${d.error || 'unknown error'}`, 'critical', 8);
+      }
     });
 
     document.dispatchEvent(new CustomEvent('ws-ready', { detail: api })); // debug.js and other page modules register their views now

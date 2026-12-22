@@ -51,6 +51,14 @@
       "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
       "zmin": 0,
       "zmax": 19
+    },
+    {
+      "name": "OpenFreeMap Liberty",
+      "type": "vectortile",
+      "url": "",
+      "styleUrl": "https://tiles.openfreemap.org/styles/liberty",
+      "zmin": 0,
+      "zmax": 14
     }
   ],
   "favorites": [

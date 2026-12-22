@@ -1448,10 +1448,10 @@ index 00000000..dbd5e9d2
 +#endif // QGSWASMAPP_H
 diff --git a/src/app/qgswasmbridge.cpp b/src/app/qgswasmbridge.cpp
 new file mode 100644
-index 00000000..35c0bc12
+index 00000000..6f777c70
 --- /dev/null
 +++ b/src/app/qgswasmbridge.cpp
-@@ -0,0 +1,2145 @@
+@@ -0,0 +1,2285 @@
 +/***************************************************************************
 +    qgswasmbridge.cpp  -  control surface of the QGIS desktop running in a browser
 +                             -------------------
@@ -1493,6 +1493,7 @@ index 00000000..35c0bc12
 +#include "qgslinesymbollayer.h"
 +#include "qgsmapcanvas.h"
 +#include "qgsmaplayerfactory.h"
++#include "qgsmapboxglstyleconverter.h"
 +#include "qgsmaprenderercustompainterjob.h"
 +#include "qgsmapsettings.h"
 +#include "qgsmarkersymbollayer.h"
@@ -1526,6 +1527,8 @@ index 00000000..35c0bc12
 +#include "qgssymbol.h"
 +#include "qgssymbollayerutils.h"
 +#include "qgstextformat.h"
++#include "qgsvectortileconnection.h"
++#include "qgsvectortilelayer.h"
 +#include "qgsvectorlayer.h"
 +#include "qgsvectorlayerlabeling.h"
 +#include "qgsvectorlayerutils.h"
@@ -3357,14 +3360,120 @@ index 00000000..35c0bc12
 +    return true;
 +  } );
 +
-+  registerTool( u"basemaps_list"_s, u"List the configured XYZ basemap connections (QGIS Browser → XYZ Tiles), e.g. those provided by the deployment preset."_s, schema(), []( const QJsonObject & ) -> QJsonValue {
++  // Add a vector-tile basemap from a Mapbox GL style URL. QGIS' own vector-tile style loading uses
++  // QgsBlockingNetworkRequest, which deadlocks the wasm event loop, so fetch the style and the TileJSON of its vector
++  // sources with the page's synchronous XHR helper and run QGIS' Mapbox GL style converter ourselves.
++  const auto addVectorBasemap = []( const QString &name, const QString &styleUrl, int zMin, int zMax ) -> QgsVectorTileLayer * {
++    if ( styleUrl.isEmpty() )
++      throw QgsWasmBridgeError( u"the vector tile basemap '%1' has no style URL"_s.arg( name ) );
++      // a vector-tile basemap (e.g. OpenFreeMap, a Mapbox GL style). QGIS' own style loading uses
++      // QgsBlockingNetworkRequest, which deadlocks the wasm event loop, so fetch the style and the TileJSON of its
++      // vector sources with the page's synchronous XHR helper and run QGIS' Mapbox GL style converter ourselves.
++      const QString stylePath = downloadToVfs( styleUrl, u"/home/web_user/downloads/vector-basemap-style.json"_s );
++      QFile styleFile( stylePath );
++      if ( !styleFile.open( QIODevice::ReadOnly ) )
++        throw QgsWasmBridgeError( u"cannot read the style of '%1'"_s.arg( name ) );
++      const QByteArray styleBytes = styleFile.readAll();
++      styleFile.close();
++      const QVariantMap styleDefinition = QgsJsonUtils::parseJson( styleBytes ).toMap();
++      if ( styleDefinition.isEmpty() )
++        throw QgsWasmBridgeError( u"the style of '%1' is not a Mapbox GL style (JSON)"_s.arg( name ) );
++
++      // the style's vector sources become urlName/urlName_2… parameters, with the tile template from "tiles" or from
++      // the source's TileJSON ("url")
++      QgsDataSourceUri dsUri;
++      dsUri.setParam( u"type"_s, u"xyz"_s );
++      const QVariantMap sources = styleDefinition.value( u"sources"_s ).toMap();
++      // keep a tile template exactly as the style / TileJSON gives it: QUrl::toString() would encode {z}/{x}/{y} to
++      // %7Bz%7D… and QgsDataSourceUri::encodedUri() would encode the percent sign again
++      const auto resolveTile = []( const QString &base, const QString &tile ) -> QString {
++        if ( !QUrl( tile ).isRelative() )
++          return tile;
++        const QUrl bu( base );
++        if ( tile.startsWith( '/'_L1 ) )
++          return bu.scheme() + "://"_L1 + bu.authority() + tile;
++        QString dir = base;
++        const int slash = dir.lastIndexOf( '/' );
++        if ( slash >= 0 )
++          dir.truncate( slash );
++        return dir + '/' + tile;
++      };
++      int sourceIndex = 0;
++      for ( auto it = sources.constBegin(); it != sources.constEnd(); ++it )
++      {
++        const QVariantMap src = it.value().toMap();
++        if ( src.value( u"type"_s ).toString() != "vector"_L1 )
++          continue;
++        QString tile;
++        const QVariantList tiles = src.value( u"tiles"_s ).toList();
++        if ( !tiles.isEmpty() )
++          tile = resolveTile( styleUrl, tiles.first().toString() );
++        else if ( src.contains( u"url"_s ) )
++        {
++          const QString tileJsonUrl = QUrl( styleUrl ).resolved( QUrl( src.value( u"url"_s ).toString() ) ).toString();
++          const QString tileJsonPath = downloadToVfs( tileJsonUrl, u"/home/web_user/downloads/vector-basemap-tilejson.json"_s );
++          QFile tileJsonFile( tileJsonPath );
++          if ( tileJsonFile.open( QIODevice::ReadOnly ) )
++          {
++            const QVariantList tileJsonTiles = QJsonDocument::fromJson( tileJsonFile.readAll() ).object().value( u"tiles"_s ).toArray().toVariantList();
++            if ( !tileJsonTiles.isEmpty() )
++              tile = resolveTile( tileJsonUrl, tileJsonTiles.first().toString() );
++            tileJsonFile.close();
++          }
++        }
++        if ( tile.isEmpty() )
++          continue;
++        const int n = ++sourceIndex;
++        dsUri.setParam( n == 1 ? u"url"_s : u"url_%1"_s.arg( n ), tile );
++        dsUri.setParam( n == 1 ? u"urlName"_s : u"urlName_%1"_s.arg( n ), it.key() );
++      }
++      if ( !sourceIndex )
++        throw QgsWasmBridgeError( u"the style of '%1' has no vector source"_s.arg( name ) );
++      if ( zMin != -1 )
++        dsUri.setParam( u"zmin"_s, QString::number( zMin ) );
++      if ( zMax != -1 )
++        dsUri.setParam( u"zmax"_s, QString::number( zMax ) );
++
++      QgsMapBoxGlStyleConversionContext context;
++      context.setTargetUnit( Qgis::RenderUnit::Millimeters );
++      context.setPixelSizeConversionFactor( 25.4 / 96.0 );
++      QgsMapBoxGlStyleConverter converter;
++      if ( converter.convert( styleDefinition, &context ) != QgsMapBoxGlStyleConverter::Success )
++        throw QgsWasmBridgeError( u"could not convert the style of '%1'"_s.arg( name ) );
++
++      QgsVectorTileLayer *vtl = new QgsVectorTileLayer( dsUri.encodedUri(), name, QgsVectorTileLayer::LayerOptions( QgsProject::instance()->transformContext() ) );
++      if ( !vtl->isValid() )
++      {
++        const QString err = vtl->error().message();
++        const bool haveProvider = QgsProviderRegistry::instance()->providerList().contains( "xyzvectortiles"_L1 );
++        delete vtl;
++        throw QgsWasmBridgeError( u"could not create the vector tile basemap '%1': %2 (xyzvectortiles registered: %3; uri: %4)"_s.arg( name, err, haveProvider ? u"yes"_s : u"no"_s, dsUri.encodedUri() ) );
++      }
++      vtl->setRenderer( converter.renderer() );
++      vtl->setLabeling( converter.labeling() );
++    QgsProject::instance()->addMapLayer( vtl );
++    return vtl;
++  };
++
++  registerTool( u"basemaps_list"_s, u"List the configured basemap connections, e.g. those provided by the deployment preset: raster XYZ connections (QGIS Browser → XYZ Tiles, type 'xyz') and vector-tile basemaps (Browser → Vector Tiles, type 'vectortile', with their styleUrl)."_s, schema(), []( const QJsonObject & ) -> QJsonValue {
 +    QJsonArray a;
 +    const QStringList names = QgsXyzConnectionSettings::sTreeXyzConnections->items();
 +    for ( const QString &name : names )
 +    {
-+      a.append( QJsonObject { { u"name"_s, name }, { u"url"_s, QgsXyzConnectionSettings::settingsUrl->value( name ) },
++      a.append( QJsonObject { { u"name"_s, name }, { u"type"_s, u"xyz"_s }, { u"url"_s, QgsXyzConnectionSettings::settingsUrl->value( name ) },
 +                              { u"zmin"_s, static_cast<double>( QgsXyzConnectionSettings::settingsZmin->value( name ) ) }, { u"zmax"_s, static_cast<double>( QgsXyzConnectionSettings::settingsZmax->value( name ) ) } } );
 +    }
++    try
++    {
++      const QStringList vtNames = QgsVectorTileProviderConnection::connectionList();
++      for ( const QString &name : vtNames )
++      {
++        const QgsVectorTileProviderConnection::Data c = QgsVectorTileProviderConnection::connection( name );
++        a.append( QJsonObject { { u"name"_s, name }, { u"type"_s, u"vectortile"_s }, { u"url"_s, c.url },
++                                { u"styleUrl"_s, c.styleUrl }, { u"zmin"_s, static_cast<double>( c.zMin ) }, { u"zmax"_s, static_cast<double>( c.zMax ) } } );
++      }
++    }
++    catch ( const QgsException & ) { /* a broken vector-tile connection must not hide the raster ones */ }
 +    return a;
 +  } );
 +
@@ -3389,25 +3498,53 @@ index 00000000..35c0bc12
 +                  return o;
 +                } );
 +
-+  registerTool( u"basemaps_use"_s, u"Add a configured XYZ basemap connection to the project as the bottom layer."_s, schema( { { u"name"_s, prop( u"string"_s, u"Connection name (see basemaps_list)"_s ) } }, { u"name"_s } ), []( const QJsonObject &p ) -> QJsonValue {
++  registerTool( u"basemaps_use"_s, u"Add a configured basemap connection to the project as the bottom layer: a raster XYZ basemap (QGIS Browser → XYZ Tiles) or a vector-tile basemap (Browser → Vector Tiles, e.g. OpenFreeMap)."_s, schema( { { u"name"_s, prop( u"string"_s, u"Connection name (see basemaps_list)"_s ) } }, { u"name"_s } ), [addVectorBasemap]( const QJsonObject &p ) -> QJsonValue {
 +    const QString name = requireStr( p, u"name"_s );
-+    if ( !QgsXyzConnectionSettings::sTreeXyzConnections->items().contains( name ) )
++    QgsMapLayer *layer = nullptr;
++    if ( QgsXyzConnectionSettings::sTreeXyzConnections->items().contains( name ) )
++    {
++      const QString url = QgsXyzConnectionSettings::settingsUrl->value( name );
++      const QString uri = xyzUri( url, QgsXyzConnectionSettings::settingsZmin->value( name ), QgsXyzConnectionSettings::settingsZmax->value( name ) );
++      layer = QgisApp::instance()->addRasterLayer( uri, name, u"wms"_s );
++    }
++    else if ( QgsVectorTileProviderConnection::connectionList().contains( name ) )
++    {
++      const QgsVectorTileProviderConnection::Data conn = QgsVectorTileProviderConnection::connection( name );
++      layer = addVectorBasemap( name, conn.styleUrl, conn.zMin, conn.zMax );
++    }
++    else
 +      throw QgsWasmBridgeError( u"no basemap connection named '%1'"_s.arg( name ) );
-+    const QString url = QgsXyzConnectionSettings::settingsUrl->value( name );
-+    const QString uri = xyzUri( url, QgsXyzConnectionSettings::settingsZmin->value( name ), QgsXyzConnectionSettings::settingsZmax->value( name ) );
-+    QgsRasterLayer *rl = QgisApp::instance()->addRasterLayer( uri, name, u"wms"_s );
-+    if ( !rl )
-+      throw QgsWasmBridgeError( u"could not create the basemap layer"_s );
++    if ( !layer )
++      throw QgsWasmBridgeError( u"could not create the basemap layer '%1'"_s.arg( name ) );
 +    // move it to the bottom of the layer tree
 +    QgsLayerTree *root = QgsProject::instance()->layerTreeRoot();
-+    if ( QgsLayerTreeLayer *node = root->findLayer( rl->id() ) )
++    if ( QgsLayerTreeLayer *node = root->findLayer( layer->id() ) )
 +    {
 +      QgsLayerTreeLayer *clone = node->clone();
 +      root->insertChildNode( -1, clone );
 +      qobject_cast<QgsLayerTreeGroup *>( node->parent() )->removeChildNode( node );
 +    }
-+    return layerToJson( rl );
++    return layerToJson( layer );
 +  } );
++
++  registerTool( u"vector_basemap_add"_s, u"Add a vector-tile basemap from a Mapbox GL style URL (e.g. OpenFreeMap Liberty, styleUrl https://tiles.openfreemap.org/styles/liberty) at the bottom of the layer tree. The page fetches the style and the TileJSON of its vector sources; QGIS' Mapbox GL style converter supplies the renderer and labels. The preset's vector-tile basemaps (OpenFreeMap Liberty) are routed here by the page's basemaps_list / basemaps_use."_s,
++                schema( { { u"name"_s, prop( u"string"_s, u"Layer name"_s ) }, { u"styleUrl"_s, prop( u"string"_s, u"Mapbox GL style URL"_s ) },
++                          { u"zmin"_s, prop( u"integer"_s, u"Minimum zoom (default 0)"_s ) }, { u"zmax"_s, prop( u"integer"_s, u"Maximum zoom (default 18)"_s ) } },
++                        { u"name"_s, u"styleUrl"_s } ),
++                [addVectorBasemap]( const QJsonObject &p ) -> QJsonValue {
++                  const QString name = requireStr( p, u"name"_s );
++                  QgsVectorTileLayer *layer = addVectorBasemap( name, requireStr( p, u"styleUrl"_s ), integer( p, u"zmin"_s, 0 ), integer( p, u"zmax"_s, 18 ) );
++                  if ( !layer )
++                    throw QgsWasmBridgeError( u"could not create the vector tile basemap '%1'"_s.arg( name ) );
++                  QgsLayerTree *root = QgsProject::instance()->layerTreeRoot();
++                  if ( QgsLayerTreeLayer *node = root->findLayer( layer->id() ) )
++                  {
++                    QgsLayerTreeLayer *clone = node->clone();
++                    root->insertChildNode( -1, clone );
++                    qobject_cast<QgsLayerTreeGroup *>( node->parent() )->removeChildNode( node );
++                  }
++                  return layerToJson( layer );
++                } );
 +
 +  // ---------------------------------------------------------------- files (virtual filesystem)
 +  registerTool( u"files_list"_s, u"List a directory of the virtual filesystem. Interesting roots: /cloud (mounted object storage), /home/web_user (persistent user files), /qgis/share/demo (demo data)."_s,
@@ -3580,19 +3717,22 @@ index 00000000..35c0bc12
 +                } );
 +
 +  // ---------------------------------------------------------------- memory (docs/02 §2.7)
-+  registerTool( u"memory_stats"_s, u"Memory of this browser tab: the WebAssembly heap shared by QGIS, Qt, GDAL and every thread (4 GiB hard limit on wasm32), the allocator's committed and peak bytes, GDAL's block cache, the JS heap estimate and the render thread cap. Check it before loading heavy datasets to see how much room is left."_s, schema(), []( const QJsonObject & ) -> QJsonValue {
++  registerTool( u"memory_stats"_s, u"Memory of this browser tab: heapBytes is the reserved WebAssembly linear memory (shared by QGIS, Qt, GDAL and every thread; starts at 512 MB, grows to 4 GiB, never shrinks); commitBytes / peakCommitBytes are what the allocator has committed now / at its peak — the bytes actually in use; gdalsCacheBytes is GDAL's block cache; maxThreads / threadPoolMax the render thread caps. The memory-pressure warning uses commitBytes, not the reservation. Check it before loading heavy datasets."_s, schema(), []( const QJsonObject & ) -> QJsonValue {
 +    return memoryStatsJson();
 +  } );
 +
-+  registerTool( u"memory_purge"_s, u"Drop the caches QGIS can give back at runtime — the GDAL block cache and the Qt pixmap cache — and return the memory readings before and after. The WebAssembly heap itself never shrinks, but the freed memory becomes reusable."_s, schema(), []( const QJsonObject & ) -> QJsonValue {
++  registerTool( u"memory_purge"_s, u"Drop the caches QGIS can give back at runtime — the GDAL block cache and the Qt pixmap cache — and return the memory readings before and after. freedBytes is the larger of the GDAL cache freed and the drop in commitBytes; the WebAssembly heap reservation (heapBytes) never shrinks, but the freed memory becomes reusable."_s, schema(), []( const QJsonObject & ) -> QJsonValue {
 +    const QJsonObject before = memoryStatsJson();
 +    QPixmapCache::clear();
 +    const GIntBig prevMax = GDALGetCacheMax64();
 +    GDALSetCacheMax64( 0 ); // drops every cached block
 +    GDALSetCacheMax64( prevMax > 0 ? prevMax : 128LL * 1024 * 1024 );
 +    const QJsonObject after = memoryStatsJson();
++    const double gdalFreed = std::max( 0.0, before.value( u"gdalsCacheBytes"_s ).toDouble() - after.value( u"gdalsCacheBytes"_s ).toDouble() );
++    const double commitFreed = std::max( 0.0, before.value( u"commitBytes"_s ).toDouble() - after.value( u"commitBytes"_s ).toDouble() );
 +    return QJsonObject { { u"before"_s, before }, { u"after"_s, after },
-+                         { u"freedBytes"_s, before.value( u"commitBytes"_s ).toDouble() - after.value( u"commitBytes"_s ).toDouble() } };
++                         { u"freedBytes"_s, std::max( gdalFreed, commitFreed ) }, // the caches are what was freed; the heap itself never shrinks
++                         { u"gdalsCacheFreedBytes"_s, gdalFreed }, { u"commitFreedBytes"_s, commitFreed }, { u"pixmapCacheCleared"_s, true } };
 +  } );
 +}
 +
@@ -3718,10 +3858,10 @@ index 00000000..4fcf6029
 +#endif // QGSWASMBRIDGE_H
 diff --git a/src/app/qgswasmpreset.cpp b/src/app/qgswasmpreset.cpp
 new file mode 100644
-index 00000000..74b52215
+index 00000000..9f4179bd
 --- /dev/null
 +++ b/src/app/qgswasmpreset.cpp
-@@ -0,0 +1,221 @@
+@@ -0,0 +1,223 @@
 +/***************************************************************************
 +    qgswasmpreset.cpp  -  deployment presets for the QGIS desktop running in a browser
 +                             -------------------
@@ -3836,8 +3976,10 @@ index 00000000..74b52215
 +  {
 +    const QJsonObject b = v.toObject();
 +    const QString name = b.value( u"name"_s ).toString();
++    if ( name.isEmpty() )
++      continue;
 +    const QString url = b.value( u"url"_s ).toString();
-+    if ( name.isEmpty() || url.isEmpty() )
++    if ( url.isEmpty() )
 +      continue;
 +    QgsXyzConnectionSettings::settingsUrl->setValue( url, name );
 +    QgsXyzConnectionSettings::settingsZmin->setValue( b.value( u"zmin"_s ).toInt( 0 ), name );

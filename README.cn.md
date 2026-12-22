@@ -2,7 +2,7 @@
 
 [English](README.md) · 中文 · [在线演示](https://eggachecat.github.io/qgis-wasm/)（GitHub Pages）
 
-**直接试：** [打开 QGIS](https://eggachecat.github.io/qgis-wasm/) · [打开配好颜色的 **World Atlas** 工程（一个链接，深色画布、彩色国家、标签）](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [一键加载公开 GeoJSON（世界国家）](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85)
+**直接试：** [打开 QGIS](https://eggachecat.github.io/qgis-wasm/) · [打开配好颜色的 **World Atlas** 工程（一个链接，深色画布、彩色国家、标签）](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [一键加载公开 GeoJSON（世界国家）](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85) · [打开 OpenFreeMap Liberty 矢量底图](https://eggachecat.github.io/qgis-wasm/?basemap=OpenFreeMap%20Liberty)
 
 ![World Atlas in the browser](docs/screenshots/qgis-wasm-atlas.png)
 
@@ -16,7 +16,7 @@
 | **公开数据集导入** | 把文件 URL（或 GitHub 的 `…/blob/…` 页面链接——会自动转成 raw 文件）粘到 **Data → Import a public dataset**，或调用 `import_url` 工具：GeoJSON、GeoPackage、KML、带经度/纬度列的 CSV、压缩的 Shapefile、GeoTIFF……一步完成下载（超过 16 MB 则只读挂载、按需读取，不占 4 GiB wasm 堆）、加图层、缩放到图层；"Copy a live link to this view" 生成的链接（`?add=<url>`）能复现这个视图 |
 | **查询数据源可注入** | 要"问一句才有数据"的服务——OGC API Features、数据目录、返回 GeoJSON 的内部 API——在 preset 里**一行声明**（`sources`），就同时出现在 agent 的工具里、QGIS 菜单（Plugins → Data sources）里和链接里（`?add=source://…`）；新协议 `qgisSources.registerType()` 一个 JS 文件，不碰 QGIS |
 | **URL 与分享** | 两种链接、两种语义。**快照**（`project_share`，Share → "Share a snapshot"）：把工程*和所有只存在于这台浏览器里的图层文件*复制进云挂载的 `<mount>/projects/<id>/`，并写清单记下每层来源；短链接 `?share=<id>` 打开的就是你看到的那一刻，冻结；"Refresh this snapshot from its sources" 按记录的查询原地刷新。**实时链接**（`view_link`，"Copy a live link to this view"）：`?add=source://…&basemap=…&extent=…` 这样的配方，打开时重新查询，什么都不存，适合实时数据和外部系统程序化拼链接。URL 方案 `?share ?open ?add ?basemap ?crs ?extent ?ask` 可组合、无对话框 |
-| **Preset** | 一个 JSON 描述组织的默认配置：设置、底图（XYZ 连接）、收藏夹、挂载、查询数据源、Web 插件、启动工程、助手配置；`?preset=team-a` 选择 |
+| **Preset** | 一个 JSON 描述组织的默认配置：设置、底图（栅格 XYZ 与矢量瓦片；默认含 OpenFreeMap Liberty）、收藏夹、挂载、查询数据源、Web 插件、启动工程、助手配置；`?preset=team-a` 选择 |
 | **Agent** | QGIS 内部一个 ≈55 个工具的控制面（`QgsWasmBridge`，只增不改）；外部 agent 通过内置的 **MCP 服务器** 操控（Claude Code 一条命令接入）；页面上的 **Web Agent**（`web/agent/`，右下角按钮 → 悬浮卡片）：模型循环、技能（导入 / 分析…可按 URL 发布）、内部数据源的 MCP 客户端、工具审批策略、三层配置（默认 ← preset ← 用户），也能作为独立页面远程操控某个 QGIS 标签页 |
 | **插件** | **Python 插件**（Pyodide + PyQGIS 兼容层：`QgsProject`/`QgsVectorLayer`/`iface`/`processing.run` 等照常写，菜单项进真正的 QGIS 菜单）+ Web 插件（JS）+ C++ 插件静态编入（Topology Checker、Geometry Checker 已编入）；附迁移指南 |
 
@@ -45,7 +45,7 @@
 | 嵌套事件循环（`QDialog::exec()`） | 不需要——没有对话框 | JSPI（Chrome ≥ 137 及其它支持 JSPI 的浏览器；没有 JSPI 的浏览器用 Asyncify 构建，docs/06） |
 | 渲染 | `QgsMapRendererParallelJob` / `QgsMapRendererSequentialJob` 画进 `QImage`，像素拷给页面 | QGIS 自己的并行渲染器跑在 worker 线程里，由真正的地图画布绘制 |
 | 线程 | WebAssembly 线程（SharedArrayBuffer，COOP/COEP 头） | 相同 |
-| 网络数据 | "Network-based layers (e.g. WMS, WFS, WMTS, XYZ, COG, Vector Tiles) are not supported at the moment"（其 README） | XYZ 底图、HTTP(S) 上的文件、云挂载（`/cloud/<name>`：Swift、S3 兼容、HTTP 目录）；无 CORS 的服务走同源代理 |
+| 网络数据 | "Network-based layers (e.g. WMS, WFS, WMTS, XYZ, COG, Vector Tiles) are not supported at the moment"（其 README） | 栅格 XYZ 与矢量瓦片底图（如 OpenFreeMap Liberty）、HTTP(S) 上的文件、云挂载（`/cloud/<name>`：Swift、S3 兼容、HTTP 目录）；无 CORS 的服务走同源代理 |
 | Python | 没有（"No Python (PyQGIS) available"） | Python 插件：Pyodide + PyQGIS 兼容层（`iface`、`QgsProject`、`QgsVectorLayer`、`processing.run`……） |
 | 浏览器 | Chromium ≥ 95、Firefox ≥ 100 | Chrome ≥ 137 / 任何支持 JSPI 的浏览器（Safari 27 与 Firefox 见 docs/06） |
 | 周边 | npm 包 `qgis-js`、`@qgis-js/ol`、`@qgis-js/utils`；一个 demo 站 | preset、云存储、可注入的查询数据源、快照与实时链接、工作区、Debug 视图、agent + MCP、部署脚本 |
@@ -132,6 +132,8 @@ python3 tests/e2e/static.py
 #  静态站产物：?v= 缓存键、SHA-256 校验（篡改会被拒绝）、6 个并行 Range 分片、限速下的进度
 python3 tests/e2e/atlas.py
 #  World Atlas 展示工程：?open=<url> → 三个图层、分类配色国家、标签、深色画布
+python3 tests/e2e/basemaps.py
+#  默认底图列表含 OpenFreeMap Liberty（矢量瓦片）；添加后是有效的矢量瓦片图层、view_link 能复现、栅格 XYZ 仍可用
 node tests/layering.test.mjs && node tests/cloudfs-sign.test.mjs && node tests/serve-shared.test.mjs
 #  不开浏览器：分层守卫（QGIS 不读页面、页面只经 window.qgis 碰 QGIS、agent 只依赖契约、工具名都有登记）；SigV4 签名；
 #  serve.mjs --shared（页面寻址、结果归属、代理白名单与重定向、开发机默认行为不变）
@@ -202,7 +204,7 @@ Data → 第一个输入框（"Import a public dataset from an URL — GitHub fi
 
 **agent 在哪**
 
-- **界面里**：右下角扁平的绿色按钮（或 `Ctrl+Shift+Space`）打开**工作区**（默认启动即开）：一张浮在地图上的卡片（靠右、上下等边距占满高度），不占 QGIS 的宽度；拖标题移动、拖左上角缩放，位置和大小记在浏览器里（⋯ → 停靠侧栏时 QGIS 让出右侧）。头部是页面功能，扁平图标 + 小菜单——**Project**（保存、分享快照、打开 demo、把地图视图导出 PNG：直接下载并在新标签页打开）、**Share**（快照：存储、冻结；实时链接：配方；按来源刷新快照；本页的 MCP 端点；preset 里的链接）、**Data**（跨源搜索；每个数据源的集合一键上图；云挂载）、**Debug** 视图（页面与 QGIS 的日志在一个列表里、工具耗时、主线程卡顿、内存 / 线程 / 启动阶段；按钮上有错误计数）、**⋯**（布局、启动即开、GitLab 等链接、关于）——主体就是 **agent**。输入自然语言即可，例如 "Add the OpenStreetMap basemap, zoom to Brazil and tell me its ISO code"；每一步工具调用是一张可展开的卡片（参数 / 结果 / 用时），导出的地图直接显示在对话里；输入 `/` 看技能命令（`/import`、`/stats`、`/buffer`），把文件拖进面板即上传到 `/home/web_user/uploads/`。默认所有工具直接执行，不打断你；要让某些操作（保存、删图层…）先确认，在 preset 的 `tools.confirm` 或 ⚙ 的 Ask before running 里列出工具名，那时输入框上方固定弹出 Allow / Deny。⚙ 设置里可以换模型、写自己的指令、加 MCP 服务器和技能、改审批策略；改动只存在自己的浏览器里，"Reset to preset" 回到组织默认。
+- **界面里**：右下角扁平的绿色按钮（或 `Ctrl+Shift+Space`）打开**工作区**（默认启动即开）：一张浮在地图上的卡片（靠右、上下等边距占满高度），不占 QGIS 的宽度；拖标题移动、拖左上角缩放，位置和大小记在浏览器里（⋯ → 停靠侧栏时 QGIS 让出右侧）。头部是页面功能，扁平图标 + 小菜单——**Project**（保存、分享快照、打开 demo、把地图视图导出 PNG：直接下载并在新标签页打开）、**Share**（快照：存储、冻结；实时链接：配方；按来源刷新快照；本页的 MCP 端点；preset 里的链接）、**Data**（URL 导入；跨源搜索；每个数据源的集合一键上图；云挂载；底图——栅格 XYZ 和 OpenFreeMap Liberty 这类矢量瓦片）、**Debug** 视图（页面与 QGIS 的日志在一个列表里、工具耗时、主线程卡顿、内存 / 线程 / 启动阶段；按钮上有错误计数）、**⋯**（布局、启动即开、GitLab 等链接、关于）——主体就是 **agent**。输入自然语言即可，例如 "Add the OpenStreetMap basemap, zoom to Brazil and tell me its ISO code"；每一步工具调用是一张可展开的卡片（参数 / 结果 / 用时），导出的地图直接显示在对话里；输入 `/` 看技能命令（`/import`、`/stats`、`/buffer`），把文件拖进面板即上传到 `/home/web_user/uploads/`。默认所有工具直接执行，不打断你；要让某些操作（保存、删图层…）先确认，在 preset 的 `tools.confirm` 或 ⚙ 的 Ask before running 里列出工具名，那时输入框上方固定弹出 Allow / Deny。⚙ 设置里可以换模型、写自己的指令、加 MCP 服务器和技能、改审批策略；改动只存在自己的浏览器里，"Reset to preset" 回到组织默认。
 - **独立页面**（可选，面向远程 / 门户嵌入）：`agent/agent.html?qgis=http://127.0.0.1:8123`——同一个 agent 在自己的页面里，经 `serve.mjs` 远程操控 QGIS 标签页。
 - **外部 agent / 脚本**：`claude mcp add --transport http qgis http://127.0.0.1:8123/mcp` 之后，Claude Code 里直接说 "在 QGIS 里加载 … 并导出图片"；或 `curl -X POST http://127.0.0.1:8123/agent/call -d '{"tool":"state"}'`；`assistant_ask` / `assistant_status` 也是工具，外部 agent 可以让页面里的 agent 干活。
 - **内部数据源**：每个数据源提供一个 MCP 服务器，写进 preset 的 `agent.mcpServers`；agent 搜到结果后用 `import_data` / `layers_add` 直接打开。
@@ -218,7 +220,7 @@ Data → 第一个输入框（"Import a public dataset from an URL — GitHub fi
 | 外部数据查询源可注入 | `sources.js`：preset 一行声明 OGC API Features / 目录 / GeoJSON API，自动成为 agent 工具、QGIS 菜单项、工作区菜单项、链接参数；新协议 `registerType()`——`sources-overpass.js`（OpenStreetMap）是一个，团队自己的网关写成 Web 插件即可；QGIS 零改动（docs/06 §4） |
 | 分享、载入、URL 解析在 web 层 | `share.js` + `link.js`：存储的快照（`<mount>/projects/<id>/` 工程 + 数据 + 清单；`?share=<id>`；按来源刷新；浏览器本地的 GeoJSON 以 GeoPackage 进快照——有空间索引、小三分之一、打开即用）和实时配方链接（`?open ?add ?basemap ?crs ?extent ?ask`、`view_link`）；Share 菜单；QGIS 对 URL 一无所知——它只看到文件和两个工具（docs/06 §3）。传输不冻结标签页：快照在 cloudfs 的 write-behind 租约下异步上传，`?share=` 链接在加载幕后面预取文件、显示真实 MB |
 | 页面做的每件事都有进度 | `progress.js`：一条任务总线；分享、打开快照、查询数据源、下载、应用链接都往这里报，工作区（进度条 / 药丸 / 按钮上的环）、加载页、Debug 视图只负责听 |
-| 通用内部配置 / 底图 | Preset JSON（设置、XYZ 底图连接、收藏夹、挂载、插件、启动工程、助手） |
+| 通用内部配置 / 底图 | Preset JSON（设置、XYZ 与矢量瓦片底图连接、收藏夹、挂载、插件、启动工程、助手） |
 | 原生 agent，可配置可操控 | `QgsWasmBridge` 控制面 + 内置 MCP 服务器（外部 agent）+ 页面上的 Web Agent（`web/agent/`：技能、MCP 客户端、审批策略、三层配置、独立页远程模式；能分享、能直接打开）；边界设计与升级流程见 docs/05 |
 | 插件 | Python 插件：Pyodide + PyQGIS 兼容层（`web/shell/pyqgis/`，同步语义靠 JSPI `run_sync`），示例 `hello_pyqgis` 默认加载；Web 插件 API；C++ 插件静态编入（Topology Checker、Geometry Checker 已编入）。不支持的部分（自定义 Qt 对话框/地图工具、Python Processing 算法、线程）见 docs/03 |
 

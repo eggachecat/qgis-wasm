@@ -68,6 +68,47 @@ def main():
 
             stats = page.evaluate("window.qgisMemory && window.qgisMemory.stats()")
             check("window.qgisMemory exposes the readings", bool(stats and stats.get("heapLimitBytes") == 4 * 1024 ** 3))
+
+            # the pressure metric is what is in use (allocator commit), not the wasm heap reservation: an XYZ raster layer
+            # grows the reservation (it never shrinks) while only a fraction of it is used — that must not raise a warning
+            fresh = page.evaluate("async () => await window.qgisMemory.refresh()")
+            used = page.evaluate("window.qgisMemory.usedBytes()")
+            check("memory pressure is measured in use, not on the reserved heap", used == fresh["commitBytes"] and used <= fresh["heapBytes"],
+                  f"used={used >> 20} MB, commit={fresh['commitBytes'] >> 20} MB, heap reserved={fresh['heapBytes'] >> 20} MB")
+
+            # the warning threshold is the in-use bytes: a reservation close to 4 GiB with little in use is no warning,
+            # while the same reservation with 90 % in use warns (fake memory_stats)
+            page.evaluate("""() => {
+              window.__low = []; window.addEventListener('qgis-memory', (e) => { if (e.detail.phase === 'low') window.__low.push(e.detail); });
+              window.__origCall = window.qgis.call.bind(window.qgis); window.__fakeCommit = 0.4 * 1024 ** 3;
+              window.qgis.call = async (tool, params) => {
+                if (tool === 'memory_stats') return { heapBytes: 3.95 * 1024 ** 3, commitBytes: window.__fakeCommit, peakCommitBytes: window.__fakeCommit, heapLimitBytes: 4 * 1024 ** 3, gdalsCacheBytes: 0 };
+                return window.__origCall(tool, params);
+              };
+            }""")
+            page.evaluate("async () => await window.qgisMemory.refresh()")
+            page.wait_for_timeout(300)
+            quiet = page.evaluate("window.__low.length")
+            check("a nearly full reservation with little in use does not warn", quiet == 0, f"{quiet} warning(s) at 0.4/3.95 GiB")
+            page.evaluate("() => { window.__fakeCommit = 3.6 * 1024 ** 3; }")
+            page.evaluate("async () => await window.qgisMemory.refresh()")
+            page.wait_for_timeout(300)
+            warned = page.evaluate("window.__low.length")
+            check("90 % in use does warn", warned == 1, f"{warned} warning(s) at 3.6/3.95 GiB")
+            page.evaluate("() => { window.qgis.call = window.__origCall; }")
+
+            # a low-memory bar's "Clear caches" button must do something visible and (when the pressure is gone) clear the bar
+            page.evaluate("""() => {
+              window.__ui = []; const call = window.qgis.call.bind(window.qgis);
+              window.qgis.call = async (tool, params) => { if (tool === 'ui_message') { window.__ui.push(params); return true; } return call(tool, params); };
+              window.dispatchEvent(new CustomEvent('qgis-memory', { detail: { phase: 'low', used: 3.6 * 1024 ** 3, limit: 4 * 1024 ** 3, heapBytes: 3.9 * 1024 ** 3 } }));
+            }""")
+            page.wait_for_timeout(400)
+            page.locator('.ws-mem[data-phase="low"] button', has_text='Clear caches').click()
+            page.wait_for_timeout(1500)
+            msgs = page.evaluate("window.__ui.map((m) => (m.title || '') + ': ' + (m.text || ''))")
+            check("Clear caches reports what happened", any('Caches cleared' in m for m in msgs), str(msgs)[:120])
+            check("the low-memory bar goes away once the pressure is gone", page.evaluate("!document.querySelector('.ws-mem[data-phase=low]')"))
             check("page still responsive", page.evaluate("window.qgisStatus") == "loaded" and page.evaluate(CANVASES) > 0)
 
             browser.close()

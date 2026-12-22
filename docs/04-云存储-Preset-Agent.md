@@ -78,7 +78,7 @@
 |---|---|---|
 | `settings` | 任意 QGIS 设置键（`qgis/checkVersion`、`connections/xyz/items/X/url`…），**首次**写入用户配置文件；用户之后改了算用户的 | QGIS |
 | `enforce` | 每次启动都写入（组织强制） | QGIS |
-| `basemaps` | XYZ 连接（Browser → XYZ Tiles；`basemaps_list/use`），每次启动同步 | QGIS |
+| `basemaps` | 底图连接：栅格 XYZ（写入 QGIS，Browser → XYZ Tiles）或页面级矢量瓦片（`"type": "vectortile"`，带 `url`/`styleUrl`/`zmin`/`zmax`）——默认 preset 含 OpenFreeMap Liberty。页面把矢量底图并入 `basemaps_list`，并把 `basemaps_use` 路由到 `vector_basemap_add`（同步取样式/TileJSON → QGIS 的 Mapbox GL 转换器）；QGIS 自带的阻塞式样式加载会卡死 wasm，所以不把它们写成 QGIS 的 Vector Tiles 连接；栅格连接每次启动同步 | 页面 + QGIS |
 | `favorites` | Browser 面板收藏夹，例如 `/cloud` | QGIS |
 | `plugins_cpp` | 首次启动就启用的静态 C++ 插件 | QGIS |
 | `mounts` / `share` | 云存储挂载、分享工程用的挂载与前缀（见上） | 页面 |

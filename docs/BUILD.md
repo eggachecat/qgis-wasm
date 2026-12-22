@@ -89,6 +89,7 @@ python3 tests/e2e/warm.py         # cold vs warm start (cache policy)
 python3 tests/e2e/import.py       # public URLs: GitHub page links → raw, GeoJSON / CSV import, streamed mounts, view_link
 python3 tests/e2e/static.py       # static-host bundle: ?v= cache key, SHA-256 verification, parallel Range download
 python3 tests/e2e/atlas.py        # the hosted World Atlas showcase project: opened by URL, styled, labels, dark canvas
+python3 tests/e2e/basemaps.py     # basemap list / use, OpenFreeMap Liberty vector-tile basemap, view_link by name
 python3 tests/e2e/minimal.py      # the minimal page (a bundle staged from web/minimal)
 ```
 

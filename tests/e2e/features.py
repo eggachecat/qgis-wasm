@@ -340,7 +340,7 @@ def main():
 
                 # ---- shell layer: the workspace panel (workspace.js) — front door of the web layer: menus over window.qgis tools, the agent in its slot
                 ws = page.evaluate("() => ({ root: !!document.querySelector('.ws-root'), open: document.querySelector('.ws-root')?.dataset.open, fab: !!document.querySelector('.ws-fab'), tools: [...document.querySelectorAll('.ws-tools .ws-tool')].map(b => b.title), agentInSlot: !!document.querySelector('.ws-slot .qa-root[data-embedded=\"true\"]'), legacyFab: !!document.querySelector('.qa-fab') })")
-                check("workspace present and closed at start (preset ui.openOnStart false); agent embedded, no second button", ws["root"] and ws["open"] == "false" and ws["fab"] and ws["agentInSlot"] and not ws["legacyFab"] and "Data sources and cloud storage" in ws["tools"], json.dumps(ws["tools"]))
+                check("workspace present and closed at start (preset ui.openOnStart false); agent embedded, no second button", ws["root"] and ws["open"] == "false" and ws["fab"] and ws["agentInSlot"] and not ws["legacyFab"] and "Data sources, basemaps and cloud storage" in ws["tools"], json.dumps(ws["tools"]))
                 page.click(".ws-fab"); page.wait_for_timeout(600)
                 page.click(".ws-tool[data-menu=data]"); page.wait_for_timeout(800)
                 dmenu = page.evaluate("() => [...document.querySelectorAll('.ws-menu .ws-menu-item .ws-menu-label')].map(e => e.firstChild.textContent)")

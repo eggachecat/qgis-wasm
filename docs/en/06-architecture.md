@@ -122,7 +122,7 @@ All parameters can be combined and are all optional; `?open=` keeps its original
 | `open=<path\|url>[,…]` | open a project / file (QGIS's openFile) | `?open=/cloud/shared/projects/<uuid>/x.qgz` |
 | `share=<id>` | open a **snapshot** on a cloud mount: `<mount>/<prefix>/<id>/project.qgz`, and position to the extent in its `share.json` (`extent=` can override). This is the short link copied by "Share a snapshot"; project, data and styles are all frozen. While it opens, the loading page stays as a curtain: first prefetch all files according to the manifest (real MB and rate), then QGIS reads from memory and renders the first view, and only then does the curtain go away; when `extent=` equals the snapshot extent there is no second render (changing the extent while the first view is still parsing a large layer would stall the tab) | `?share=7f3c…` |
 | `add=<path\|url\|source://…>` (repeatable) | add directly as a layer: a file in the virtual filesystem (`/cloud/…`, `/qgis/share/demo/…`, optionally with `\|layername=`), an http(s) URL (downloaded first), an XYZ template, a **query data source** | `?add=/cloud/gis/data/world_map.gpkg\|layername=countries&add=https://…/x.geojson&add=source://features/city_regions?limit=5` |
-| `basemap=<name>` | an XYZ basemap from the preset, placed at the bottom | `?basemap=OpenStreetMap` |
+| `basemap=<name>` | a basemap from the preset (raster XYZ or vector tiles, e.g. OpenFreeMap Liberty), placed at the bottom | `?basemap=OpenStreetMap` |
 | `crs=EPSG:xxxx` | project CRS | `?crs=EPSG:3857` |
 | `extent=xmin,ymin,xmax,ymax[@CRS]` | zoom to an extent (EPSG:4326 by default) | `?extent=-20,30,40,70` |
 | `ask=<text>` | hand to the Web Agent once the page is ready | `?ask=Add OSM and zoom to Brazil` |

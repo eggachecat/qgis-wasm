@@ -130,6 +130,10 @@
         const origin = origins.get(l.id) || origins.get(file);
         const xyz = /(?:^|&)type=xyz(?:&|$)/.test(src) ? /(?:^|&)url=([^&]+)/.exec(src) : null;
         const basemap = xyz ? basemaps.find((b) => decode(xyz[1]) === b.url) : null;
+        // vector-tile basemaps have no stable URL to match (their style resolves to dated tile templates):
+        // match them by name, and do not push their tile URL as a raster XYZ layer below
+        const vtBasemap = l.type === 'vector-tile' ? basemaps.find((b) => b.name === l.name && b.type === 'vectortile') : null;
+        if (vtBasemap) { if (!spec.basemap) spec.basemap = vtBasemap.name; continue; }
         if (basemap && !spec.basemap) spec.basemap = basemap.name;
         else if (xyz) spec.add.push(decode(xyz[1]));
         else if (origin) spec.add.push(origin);

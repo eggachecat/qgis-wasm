@@ -78,7 +78,7 @@ After that, `/cloud/shared/...` and `/cloud/gis/...` are ordinary directories: y
 |---|---|---|
 | `settings` | Any QGIS settings key (`qgis/checkVersion`, `connections/xyz/items/X/url`…), written to the user profile on the **first** run; if the user changes it later, the user's value wins | QGIS |
 | `enforce` | Written on every startup (organisation enforcement) | QGIS |
-| `basemaps` | XYZ connections (Browser → XYZ Tiles; `basemaps_list/use`), synced on every startup | QGIS |
+| `basemaps` | Basemap connections: raster XYZ (written to QGIS, Browser → XYZ Tiles) or page-level vector tiles (`"type": "vectortile"` with `url`/`styleUrl`/`zmin`/`zmax`) — the default preset includes OpenFreeMap Liberty. The page adds the vector ones to `basemaps_list` and routes `basemaps_use` to `vector_basemap_add` (synchronous style/TileJSON fetch → QGIS' Mapbox GL converter); QGIS' own blocking vector-tile style loader deadlocks in wasm, so they are not written as QGIS Vector Tiles connections. Raster connections are synced on every startup | Page + QGIS |
 | `favorites` | Browser panel favorites, for example `/cloud` | QGIS |
 | `plugins_cpp` | Static C++ plugins enabled on first startup | QGIS |
 | `mounts` / `share` | Cloud storage mounts; the mount and prefix used for shared projects (see above) | Page |
