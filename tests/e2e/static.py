@@ -54,6 +54,8 @@ def main():
             check("qgis.wasm.gz arrives in parallel Range requests", len(urls) >= 7, f"{len(urls)} requests")
             stats = page.evaluate("window.qgisLoadStats.files['qgis.wasm']")
             check("bytes counted match the manifest", stats["wire"] == entry["gz"] and stats["loaded"] == entry["size"], f"wire={stats['wire']}")
+            manifest_urls = page.evaluate("performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('qgis.bundle.json'))")
+            check("the manifest is fetched cache-busted (a cached manifest cannot verify new files)", any("?t=" in u for u in manifest_urls), manifest_urls[:2])
 
             # throttled: the progress must move while qgis.wasm downloads (chunks report bytes as they arrive, not per chunk)
             page3 = browser.new_context(viewport={"width": 1200, "height": 800}).new_page()

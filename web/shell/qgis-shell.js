@@ -398,7 +398,9 @@
     // 1. deployment preset, and the build's list of files served next to qgis.js instead of inside qgis.data
     const presetName = params.get('preset') || 'default';
     const lazyAssets = fetch('qgis.lazy.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const bundleInfo = fetch('qgis.bundle.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    // never let a cached manifest from the previous deployment verify the new files: GitHub Pages caches files for
+    // 10 minutes, and with a cached manifest the old version URL would serve the new .gz (SHA-256 mismatch)
+    const bundleInfo = fetch(`qgis.bundle.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     let preset = {};
     try {
       const res = await fetch(`presets/${presetName}.json`, { cache: 'no-cache' });

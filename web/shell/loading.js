@@ -220,12 +220,12 @@
           if (!bytes) bytes = await single();
           if (inflatedByHost) {
             if (f.sha256 && (await sha256Hex(bytes)) !== f.sha256.toLowerCase())
-              throw new Error(`${name}: SHA-256 mismatch — the file was changed in transit or on the host`);
+              throw new Error(`${name}: SHA-256 mismatch — the bundle on the host changed, or a manifest from an earlier deployment was cached; reload the page (Shift+Reload)`);
             progress(name, f.size, true);
             return bytes;
           }
           if (f.sha256Gz && (await sha256Hex(bytes)) !== f.sha256Gz.toLowerCase())
-            throw new Error(`${name}: SHA-256 mismatch — the file was changed in transit or on the host`);
+            throw new Error(`${name}: SHA-256 mismatch — the bundle on the host changed, or a manifest from an earlier deployment was cached; reload the page (Shift+Reload)`);
           const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
           const out = new Uint8Array(f.size); let off = 0;
           for (;;) {
