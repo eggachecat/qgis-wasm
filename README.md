@@ -2,7 +2,7 @@
 
 English · [中文](README.cn.md) · [Live demo](https://eggachecat.github.io/qgis-wasm/) (GitHub Pages)
 
-**Try it now:** [open QGIS](https://eggachecat.github.io/qgis-wasm/) · [open the styled **World Atlas** project (one link, dark canvas, colour-coded countries, labels)](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [load a public GeoJSON (world countries) in one click](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85) · [open the OpenFreeMap Liberty vector basemap](https://eggachecat.github.io/qgis-wasm/?basemap=OpenFreeMap%20Liberty)
+**Try it now:** [open QGIS](https://eggachecat.github.io/qgis-wasm/) · [open the **World Atlas** project (OpenFreeMap basemap, transparent countries with colour-coded borders)](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [load a public GeoJSON (world countries) in one click](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85) · [open the OpenFreeMap Liberty vector basemap](https://eggachecat.github.io/qgis-wasm/?basemap=OpenFreeMap%20Liberty)
 
 ![World Atlas in the browser](docs/screenshots/qgis-wasm-atlas.png)
 
@@ -134,7 +134,7 @@ python3 tests/e2e/import.py
 python3 tests/e2e/static.py
 #  the static-host bundle: ?v= cache key, SHA-256 verification (a tampered archive is rejected), 6 parallel Range chunks, progress under throttling
 python3 tests/e2e/atlas.py
-#  the World Atlas showcase project: ?open=<url> → three layers, categorized countries, labels, dark canvas
+#  the World Atlas showcase project: ?open=<url> → four layers (OpenFreeMap basemap), transparent countries with coloured borders, EPSG:3857
 python3 tests/e2e/basemaps.py
 #  the default basemap list includes OpenFreeMap Liberty (vector tiles); adding it makes a valid vector-tile layer, view_link reproduces it, raster XYZ still works
 node tests/layering.test.mjs && node tests/cloudfs-sign.test.mjs && node tests/serve-shared.test.mjs

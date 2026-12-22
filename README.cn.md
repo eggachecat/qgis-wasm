@@ -2,7 +2,7 @@
 
 [English](README.md) · 中文 · [在线演示](https://eggachecat.github.io/qgis-wasm/)（GitHub Pages）
 
-**直接试：** [打开 QGIS](https://eggachecat.github.io/qgis-wasm/) · [打开配好颜色的 **World Atlas** 工程（一个链接，深色画布、彩色国家、标签）](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [一键加载公开 GeoJSON（世界国家）](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85) · [打开 OpenFreeMap Liberty 矢量底图](https://eggachecat.github.io/qgis-wasm/?basemap=OpenFreeMap%20Liberty)
+**直接试：** [打开 QGIS](https://eggachecat.github.io/qgis-wasm/) · [打开 **World Atlas** 工程（OpenFreeMap 底图 + 透明国家、彩色描边）](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [一键加载公开 GeoJSON（世界国家）](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85) · [打开 OpenFreeMap Liberty 矢量底图](https://eggachecat.github.io/qgis-wasm/?basemap=OpenFreeMap%20Liberty)
 
 ![World Atlas in the browser](docs/screenshots/qgis-wasm-atlas.png)
 
@@ -131,7 +131,7 @@ python3 tests/e2e/import.py
 python3 tests/e2e/static.py
 #  静态站产物：?v= 缓存键、SHA-256 校验（篡改会被拒绝）、6 个并行 Range 分片、限速下的进度
 python3 tests/e2e/atlas.py
-#  World Atlas 展示工程：?open=<url> → 三个图层、分类配色国家、标签、深色画布
+#  World Atlas 展示工程：?open=<url> → 四个图层（含 OpenFreeMap 底图）、透明国家 + 彩色描边、EPSG:3857
 python3 tests/e2e/basemaps.py
 #  默认底图列表含 OpenFreeMap Liberty（矢量瓦片）；添加后是有效的矢量瓦片图层、view_link 能复现、栅格 XYZ 仍可用
 node tests/layering.test.mjs && node tests/cloudfs-sign.test.mjs && node tests/serve-shared.test.mjs
