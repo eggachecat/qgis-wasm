@@ -8,6 +8,8 @@ Everything here is the page layer around the QGIS bridge; no QGIS C++ code is in
   4. Data: table filter, expression evaluation/selection, field calculator, GeoPackage export/download
   5. Print: page-layer poster preview + PDF, and a two-page Atlas PDF; the QGIS canvas extent is restored
   6. Python and Tour tabs show their controls; the QGIS-native layout/attribute actions remain reachable
+  7. QGIS Hub tab: the bundled community projects load through download + project_open, and ?hub=<id> is a
+     shareable direct link (the wildfire project triggers QGIS' native Temporal Controller action)
 
   python3 tests/e2e/showcase.py [--port 8123] [--timeout 300]
 """
@@ -148,6 +150,29 @@ def main():
             labels = page.evaluate("() => [...document.querySelectorAll('.sc-tour-actions button')].map(b => b.textContent)")
             check("Tour offers the real QGIS attribute/expression/edit/layout actions", {"Attribute table", "Select by expression", "Toggle editing", "Layout manager"} <= set(labels), json.dumps(labels))
             check("Tour lists the reasons this is QGIS, not a web map", page.locator(".sc-bullets li").count() >= 4)
+
+            # ---- QGIS Hub: bundled community projects, opened with the page's download + project_open tools
+            page.click('.sc-tab[data-tab="hub"]')
+            page.wait_for_selector(".sc-hub-card", state="visible", timeout=60000)
+            hub_pane = page.locator('.sc-pane[data-pane="hub"]')
+            hub_text = hub_pane.inner_text()
+            check("QGIS Hub tab lists the four bundled community projects", page.locator(".sc-hub-card").count() == 4 and "Charts and Diagrams Example" in hub_text, f"{page.locator('.sc-hub-card').count()} cards")
+            check("QGIS Hub cards carry the creator, licence and source page", "CC BY-SA 3.0" in hub_text and "Klas Karlsson" in hub_text and hub_pane.locator('a[href="https://hub.qgis.org/geopackages/16/"]').count() == 1)
+            page.locator('.sc-hub-card[data-hub-id="charts"] .sc-hub-open').click()
+            page.wait_for_function("() => window.qgisShowcase?.lastHub === 'charts'", timeout=180000)
+            page.wait_for_timeout(500)
+            chart_info = call(page, "project_info")
+            chart_layers = [l["name"] for l in call(page, "layers_list")]
+            check("a QGIS Hub project opens from its bundled .qgz + GeoPackage", chart_info.get("title") == "Charts and Diagrams Example" and "polygons" in chart_layers and "single_points" in chart_layers, json.dumps(chart_layers))
+            check("the QGIS Hub hand-off closes the workspace so QGIS is visible", page.evaluate("() => window.qgisWorkspace.isOpen") is False)
+
+            # the direct link is a shareable, static ?hub=<id> URL (no cloud mount needed)
+            page.goto(f"http://127.0.0.1:{args.port}/?hub=wildfires", wait_until="domcontentloaded")
+            page.wait_for_function("() => window.qgisShowcase?.lastHub === 'wildfires'", timeout=240000)
+            page.wait_for_timeout(500)
+            fire_info = call(page, "project_info")
+            fire_layers = [l["name"] for l in call(page, "layers_list")]
+            check("?hub=wildfires opens the community time-series project directly", fire_info.get("title", "").endswith("California Wildfires") and len(fire_layers) == 6, json.dumps(fire_layers))
             browser.close()
     finally:
         server.terminate()

@@ -78,3 +78,24 @@
 .sc-bullets { margin: 0; padding-left: 18px; color: var(--ws-muted); font-size: 12px; line-height: 1.55; }
 .sc-bullets li { margin: 3px 0; }
 .sc-print-title, .sc-print-subtitle { width: 100%; }
+
+/* QGIS Hub */
+.sc-hub-list { display: grid; gap: 10px; }
+.sc-hub-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; align-items: start; border: 1px solid var(--ws-border); border-radius: 10px; padding: 10px; background: var(--ws-bg); }
+.sc-hub-thumb { display: block; width: 112px; height: 112px; object-fit: cover; border-radius: 8px; border: 1px solid var(--ws-border); background: var(--ws-surface); }
+.sc-hub-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sc-hub-title { font-weight: 600; font-size: 13px; line-height: 1.25; }
+.sc-hub-meta { color: var(--ws-muted); font-size: 11px; line-height: 1.35; }
+.sc-hub-body .sc-note { margin: 0; font-size: 11.5px; line-height: 1.4; }
+.sc-hub-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.sc-hub-tag { border: 1px solid var(--ws-border); border-radius: 999px; padding: 1px 6px; color: var(--ws-muted); font-size: 10px; line-height: 1.4; white-space: nowrap; }
+.sc-hub-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 1px; }
+.sc-hub-link { color: var(--ws-accent); font-size: 11px; text-decoration: none; white-space: nowrap; }
+.sc-hub-link:hover { text-decoration: underline; }
+.sc-hub-credit { color: var(--ws-muted); font-size: 10px; line-height: 1.35; }
+.sc-hub-status { min-height: 0; font-size: 11px; }
+.sc-hub-status:empty { display: none; }
+@media (max-width: 420px) {
+  .sc-hub-card { grid-template-columns: 80px minmax(0, 1fr); }
+  .sc-hub-thumb { width: 80px; height: 80px; }
+}
