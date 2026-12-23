@@ -1,5 +1,5 @@
 /**
- * showcase.js — the page's Showcase view: Processing, data, print, Python and the "real QGIS" tour in one workspace view.
+ * showcase.js — the page's Showcase view: Processing, data, print, Python, QGIS Hub and the "real QGIS" tour in one workspace view.
  *
  * Everything here is page layer: it reaches QGIS only through window.qgis (the same tool contract the agent and MCP
  * use) and through existing QGIS menu actions (`ui_trigger_action`). QGIS itself is not changed. QGIS' native
@@ -7,7 +7,7 @@
  * Python is disabled in this build, so the Python tab runs the page's Pyodide + PyQGIS compatibility layer.
  *
  *   document.addEventListener('ws-ready') → window.qgisWorkspace.registerView('showcase')
- *   window.qgisShowcase.show(tab) / .tab() for scripts and tests
+ *   window.qgisShowcase.show(tab) / .openHub(id) / .tab() for scripts and tests
  */
 (function () {
   'use strict';
@@ -36,6 +36,9 @@
   const state = {
     viewEl: null, tabsEl: null, bodyEl: null, built: new Set(), panes: new Map(), active: 'processing',
     alg: null, algLoading: null, desc: new Map(), recipes: new Set(),
+  };
+  const hub = {
+    manifest: null, loading: null, projects: [], status: null, busy: false, lastOpened: null,
   };
 
   const call = (tool, params = {}) => {
@@ -1148,11 +1151,169 @@
     );
   }
 
+  // ------------------------------------------------------------------ QGIS Hub: featured community projects
+  // The list is a locally bundled manifest (demo/hub/hub.json). The projects are real QGIS Hub downloads:
+  // their .qgz is extracted from the GeoPackage and both files are kept together so the relative data source
+  // paths in the project resolve. Opening one is just the page's download tool + project_open (and an optional
+  // existing QGIS action such as the Temporal Controller); no QGIS code or plugin is changed.
+  function loadHubManifest() {
+    if (hub.manifest) return Promise.resolve(hub.manifest);
+    if (hub.loading) return hub.loading;
+    hub.loading = fetch(asset('demo/hub/hub.json'), { cache: 'no-store' })
+      .then((r) => {
+        if (!r.ok) throw new Error(`QGIS Hub list: HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((m) => {
+        if (!Array.isArray(m.projects)) throw new Error('QGIS Hub list: no projects');
+        hub.manifest = m;
+        hub.projects = m.projects;
+        return m;
+      })
+      .catch((e) => { hub.loading = null; throw e; });
+    return hub.loading;
+  }
+
+  function hubShareUrl(entry) {
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('hub', entry.id);
+    const preset = window.qgisPreset?.name;
+    if (preset && preset !== 'default') url.searchParams.set('preset', preset);
+    return url.href;
+  }
+
+  async function copyHubLink(entry, statusEl) {
+    const url = hubShareUrl(entry);
+    let copied = false;
+    try { await navigator.clipboard.writeText(url); copied = true; } catch (e) { /* clipboard can be denied */ }
+    if (!copied) window.prompt('Copy this QGIS Hub link', url);
+    else notify('QGIS Hub', `Copied the direct link to ${entry.title}.`, 'success', 12);
+    if (statusEl) {
+      statusEl.className = 'sc-status';
+      statusEl.textContent = copied ? 'Direct link copied.' : 'Copy the link from the dialog if it did not copy automatically.';
+    }
+  }
+
+  function setHubButtonsDisabled(disabled) {
+    for (const el of document.querySelectorAll('.sc-hub-open, .sc-hub-copy')) el.disabled = disabled;
+  }
+
+  function buildHubCard(entry) {
+    const status = h('div', { class: 'sc-status sc-hub-status', role: 'status' });
+    const open = h('button', {
+      class: 'sc-btn primary small sc-hub-open', type: 'button',
+      onclick: () => openHubProject(entry, status),
+    }, 'Open in QGIS');
+    const copy = h('button', {
+      class: 'sc-btn small sc-hub-copy', type: 'button',
+      onclick: () => copyHubLink(entry, status),
+    }, 'Copy link');
+    return h('div', { class: 'sc-hub-card', 'data-hub-id': entry.id },
+      h('img', { class: 'sc-hub-thumb', src: asset(entry.thumbnail), alt: `${entry.title} thumbnail`, loading: 'lazy' }),
+      h('div', { class: 'sc-hub-body' },
+        h('div', { class: 'sc-hub-title' }, entry.title),
+        h('div', { class: 'sc-hub-meta' }, `${entry.creator} · QGIS Hub · ${String(entry.uploaded || '').slice(0, 4)}`),
+        h('p', { class: 'sc-note' }, entry.summary),
+        h('div', { class: 'sc-hub-tags' }, ...(entry.tags || []).map((tag) => h('span', { class: 'sc-hub-tag' }, tag))),
+        h('div', { class: 'sc-hub-actions' },
+          open, copy,
+          h('a', { class: 'sc-hub-link', href: entry.hub, target: '_blank', rel: 'noopener' }, 'QGIS Hub ↗'),
+        ),
+        status,
+        h('div', { class: 'sc-hub-credit' }, entry.credit),
+      ),
+    );
+  }
+
+  async function openHubProject(entry, statusEl) {
+    if (hub.busy) return;
+    hub.busy = true;
+    setHubButtonsDisabled(true);
+    const status = statusEl || hub.status;
+    const say = (text, cls = 'sc-status') => { if (status) { status.className = cls; status.textContent = text; } };
+    say('Preparing…');
+    try {
+      const info = await progress(`QGIS Hub: ${entry.title}`, async (task) => {
+        await whenReady();
+        const dir = `/home/web_user/qgis-hub/${entry.id}`;
+        task.set(`Downloading ${entry.title}`);
+        for (const f of entry.assets || []) {
+          task.set(f.name);
+          await call('download', { url: asset(f.path), path: `${dir}/${f.name}` });
+        }
+        task.set('Opening in QGIS');
+        const projectName = (entry.projectName || entry.project || 'project.qgz').split('/').pop();
+        return call('project_open', { path: `${dir}/${projectName}` });
+      });
+      if (entry.after) {
+        // e.g. mActionTemporalController for the wildfire time series; a missing action does not lose the project
+        try { await call('ui_trigger_action', { id: entry.after }); } catch (e) { /* optional */ }
+      }
+      hub.lastOpened = entry.id;
+      window.qgisShowcase.lastHub = entry.id;
+      say(`Opened ${entry.title}${info && info.layerCount != null ? ` (${info.layerCount} layers)` : ''}.`, 'sc-status sc-ok');
+      notify('QGIS Hub', `${entry.title} opened in QGIS.`, 'success', 8);
+      if (ws()?.close) ws().close();
+    } catch (e) {
+      say(errText(e), 'sc-status sc-error');
+    } finally {
+      hub.busy = false;
+      setHubButtonsDisabled(false);
+    }
+  }
+
+  async function openHub(id) {
+    try {
+      const manifest = await loadHubManifest();
+      const entry = manifest.projects.find((p) => p.id === id);
+      window.qgisShowcase.show('hub');
+      if (!entry) {
+        if (hub.status) {
+          hub.status.className = 'sc-status sc-error';
+          hub.status.textContent = `No featured QGIS Hub project "${id}".`;
+        }
+        return;
+      }
+      await openHubProject(entry, hub.status);
+    } catch (e) {
+      window.qgisShowcase.show('hub');
+      if (hub.status) {
+        hub.status.className = 'sc-status sc-error';
+        hub.status.textContent = errText(e);
+      }
+    }
+  }
+
+  function buildHub(pane) {
+    const intro = h('p', { class: 'sc-note' }, 'Complex real projects from QGIS Hub, the community resource repository. A cartographic portfolio, native charts, a Temporal Controller time series and vector art; the Hub has hundreds more.');
+    const status = h('div', { class: 'sc-status', role: 'status' });
+    hub.status = status;
+    const list = h('div', { class: 'sc-hub-list' });
+    const info = h('div', { class: 'sc-card' },
+      h('div', { class: 'sc-section-title' }, 'QGIS Hub community projects'),
+      h('p', { class: 'sc-note' }, 'A small curated selection, bundled locally so they open without a CORS proxy. Each project keeps its creator credit and data attribution. QGIS Hub content is licensed CC BY-SA 3.0; these projects were saved by older QGIS releases, so QGIS may show its older-project warning. Opening one replaces the current project and closes this panel.'),
+      h('div', { class: 'sc-hub-meta' },
+        h('a', { class: 'sc-hub-link', href: 'https://hub.qgis.org/geopackages/', target: '_blank', rel: 'noopener' }, 'Browse all GeoPackage projects on QGIS Hub ↗'),
+      ),
+    );
+    pane.append(intro, info, status, list);
+    loadHubManifest().then((manifest) => {
+      if (!status.textContent) status.textContent = `${hub.projects.length} featured projects. Open one to hand it to QGIS; its direct link can be copied from the card.`;
+      for (const entry of hub.projects) list.append(buildHubCard(entry));
+    }).catch((e) => {
+      status.className = 'sc-status sc-error';
+      status.textContent = errText(e);
+    });
+  }
+
   const TABS = [
     { id: 'processing', label: 'Processing', build: buildProcessing },
     { id: 'data', label: 'Data', build: buildData },
     { id: 'print', label: 'Print', build: buildPrint },
     { id: 'python', label: 'Python', build: buildPython },
+    { id: 'hub', label: 'QGIS Hub', build: buildHub },
     { id: 'tour', label: 'Tour', build: buildTour },
   ];
 
@@ -1215,16 +1376,22 @@
         if (tab || !state.panes.size) selectTab(state.active);
         if (!workspace.isOpen) workspace.open();
       },
+      openHub,
       tab: () => state.active,
       selectTab,
+      lastHub: null,
     };
-    const requested = new URLSearchParams(location.search).get('showcase');
-    if (requested) {
-      // wait for the loading page to leave so the Showcase never calls tooling while QGIS is still settling
+    const params = new URLSearchParams(location.search);
+    const requested = params.get('showcase');
+    const hubId = params.get('hub');
+    if (requested || hubId) {
+      // wait for the loading page to leave so the Showcase never calls tooling while QGIS is still settling;
+      // ?hub=<id> opens the QGIS Hub view and starts that project (the shareable direct link on each card).
       const open = () => {
         const loading = document.getElementById('loading');
         if (loading && !loading.classList.contains('hidden')) { setTimeout(open, 150); return; }
-        window.qgisShowcase.show(requested);
+        if (hubId) window.qgisShowcase.openHub(hubId);
+        else window.qgisShowcase.show(requested);
       };
       setTimeout(open, 0);
     }

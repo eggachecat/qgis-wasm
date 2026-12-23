@@ -1,0 +1,127 @@
+{
+  "source": "https://hub.qgis.org/geopackages/",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "projects": [
+    {
+      "id": "charts",
+      "title": "Charts and Diagrams Example",
+      "creator": "Klas Karlsson",
+      "hub": "https://hub.qgis.org/geopackages/16/",
+      "uploaded": "2023-09-10",
+      "summary": "Native QGIS diagrams and charts on points and polygons, with two example print layouts.",
+      "tags": [
+        "diagrams",
+        "charts",
+        "layouts"
+      ],
+      "thumbnail": "demo/hub/charts/thumb.jpg",
+      "project": "demo/hub/charts/project.qgz",
+      "projectName": "project.qgz",
+      "assets": [
+        {
+          "name": "charts_and_diagrams.gpkg",
+          "path": "demo/hub/charts/charts_and_diagrams.gpkg",
+          "bytes": 290816
+        },
+        {
+          "name": "project.qgz",
+          "path": "demo/hub/charts/project.qgz",
+          "bytes": 31252
+        }
+      ],
+      "after": null,
+      "credit": "QGIS Hub project by Klas Karlsson (CC BY-SA 3.0). Thumbnail from QGIS Hub."
+    },
+    {
+      "id": "wildfires",
+      "title": "Time Series — California Wildfires",
+      "creator": "Denney",
+      "hub": "https://hub.qgis.org/geopackages/26/",
+      "uploaded": "2025-05-28",
+      "summary": "CalFire wildfire perimeters 2001–2024, driven by the native QGIS Temporal Controller with accumulated fire areas and dynamic labels.",
+      "tags": [
+        "Temporal Controller",
+        "dynamic labels",
+        "live basemap"
+      ],
+      "thumbnail": "demo/hub/wildfires/thumb.jpg",
+      "project": "demo/hub/wildfires/project.qgz",
+      "projectName": "project.qgz",
+      "assets": [
+        {
+          "name": "CaliforniaWildfire_TimeSeries.gpkg",
+          "path": "demo/hub/wildfires/CaliforniaWildfire_TimeSeries.gpkg",
+          "bytes": 1839104
+        },
+        {
+          "name": "project.qgz",
+          "path": "demo/hub/wildfires/project.qgz",
+          "bytes": 37019
+        }
+      ],
+      "after": "mActionTemporalController",
+      "credit": "QGIS Hub project by Denney (CC BY-SA 3.0). Fire perimeters: CalFire. Basemap: CARTO Dark Matter."
+    },
+    {
+      "id": "northern-lights",
+      "title": "Northern Lights — Bob Ross in QGIS",
+      "creator": "Lindie Strijdom",
+      "hub": "https://hub.qgis.org/geopackages/22/",
+      "uploaded": "2025-04-03",
+      "summary": "A Bob Ross painting recreated from eleven digitized vector layers, using glow, gradient and random-marker effects.",
+      "tags": [
+        "vector art",
+        "draw effects",
+        "eleven layers"
+      ],
+      "thumbnail": "demo/hub/northern-lights/thumb.jpg",
+      "project": "demo/hub/northern-lights/project.qgz",
+      "projectName": "project.qgz",
+      "assets": [
+        {
+          "name": "NorthernLights_BobRossInQGIS.gpkg",
+          "path": "demo/hub/northern-lights/NorthernLights_BobRossInQGIS.gpkg",
+          "bytes": 1708032
+        },
+        {
+          "name": "project.qgz",
+          "path": "demo/hub/northern-lights/project.qgz",
+          "bytes": 39532
+        }
+      ],
+      "after": null,
+      "credit": "QGIS Hub project by Lindie Strijdom, 2025 Kartoza internship (CC BY-SA 3.0). Thumbnail from QGIS Hub."
+    },
+    {
+      "id": "portugal",
+      "title": "Portugal Small Scale Map",
+      "creator": "Tim Sutton",
+      "hub": "https://hub.qgis.org/geopackages/6/",
+      "uploaded": "2020-12-16",
+      "summary": "A classic cartographic layout: curved labels, layer effects, a shaded coastline and print layouts.",
+      "tags": [
+        "cartography",
+        "curved labels",
+        "layouts"
+      ],
+      "thumbnail": "demo/hub/portugal/thumb.jpg",
+      "project": "demo/hub/portugal/project.qgz",
+      "projectName": "project.qgz",
+      "assets": [
+        {
+          "name": "PortugalSmallScaleMap.gpkg",
+          "path": "demo/hub/portugal/PortugalSmallScaleMap.gpkg",
+          "bytes": 303104
+        },
+        {
+          "name": "project.qgz",
+          "path": "demo/hub/portugal/project.qgz",
+          "bytes": 19978
+        }
+      ],
+      "after": null,
+      "credit": "QGIS Hub project by Tim Sutton (CC BY-SA 3.0). Thumbnail from QGIS Hub."
+    }
+  ]
+}
