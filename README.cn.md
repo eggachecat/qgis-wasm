@@ -2,11 +2,13 @@
 
 [English](README.md) · 中文 · [在线演示](https://eggachecat.github.io/qgis-wasm/)（GitHub Pages）
 
-**直接试：** [打开 QGIS](https://eggachecat.github.io/qgis-wasm/) · [打开 **World Atlas** 工程（OpenFreeMap 底图 + 透明国家、彩色描边）](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [一键加载公开 GeoJSON（世界国家）](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85) · [打开 OpenFreeMap Liberty 矢量底图](https://eggachecat.github.io/qgis-wasm/?basemap=OpenFreeMap%20Liberty)
+**直接试：** [打开 QGIS](https://eggachecat.github.io/qgis-wasm/) · [打开 **Showcase**（Processing、打印、数据、Python）](https://eggachecat.github.io/qgis-wasm/?showcase=processing) · [打开 **World Atlas** 工程（OpenFreeMap 底图 + 透明国家、彩色描边）](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [一键加载公开 GeoJSON（世界国家）](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85) · [打开 OpenFreeMap Liberty 矢量底图](https://eggachecat.github.io/qgis-wasm/?basemap=OpenFreeMap%20Liberty)
 
 ![World Atlas in the browser](docs/screenshots/qgis-wasm-atlas.png)
 
 这不是一个"长得像 QGIS 的网页"。这里编译的是 **QGIS 上游 C++ 源码**（`qgis_core`、`qgis_analysis`、`qgis_gui`、`qgis_app`、各 provider、上游 C++ 插件，以及 QGIS 自己的 `src/app/main.cpp` 入口），工具链是 Emscripten + **Qt 6.11 for WebAssembly**。QGIS 的主窗口、菜单、图层面板、地图画布、属性表、符号化/标注对话框、表达式编辑器、数据源管理器、选项对话框……全部是原来的 Qt Widgets 代码，由 Qt 的 `qwasm` 平台插件绘制到 `<canvas>` 上；地图由 QGIS 自己的并行渲染器在 Web Worker 线程里渲染，数据由编译成 wasm 的 GDAL/OGR、PROJ、GEOS 读取。
+
+工作区里还有一个 **Showcase** 视图（`?showcase=processing`）：原生 Processing 案例与 370 个算法的工具箱、数据/GeoPackage 工作台、页面层海报/图册 PDF、PyQGIS 控制台，以及一键打开真实 QGIS 属性表和版面设计器的导览。
 
 在此之上，这个仓库补了一个团队日常使用它所需要的东西。分层原则一句话：**QGIS 只认识文件和工具调用；URL、分享、preset、云存储协议、外部数据服务、模型全在页面层**（docs/06）。云存储、preset、插件放在 QGIS **里面**（QGIS 自己的文件系统、设置系统和菜单看见它们）；URL 方案、分享、查询数据源是页面壳层的模块；agent 是页面上**独立的 Web 层**，通过一个工具契约操控 QGIS（docs/05）：
 
@@ -19,6 +21,7 @@
 | **Preset** | 一个 JSON 描述组织的默认配置：设置、底图（栅格 XYZ 与矢量瓦片；默认含 OpenFreeMap Liberty）、收藏夹、挂载、查询数据源、Web 插件、启动工程、助手配置；`?preset=team-a` 选择 |
 | **Agent** | QGIS 内部一个 ≈55 个工具的控制面（`QgsWasmBridge`，只增不改）；外部 agent 通过内置的 **MCP 服务器** 操控（Claude Code 一条命令接入）；页面上的 **Web Agent**（`web/agent/`，右下角按钮 → 悬浮卡片）：模型循环、技能（导入 / 分析…可按 URL 发布）、内部数据源的 MCP 客户端、工具审批策略、三层配置（默认 ← preset ← 用户），也能作为独立页面远程操控某个 QGIS 标签页 |
 | **插件** | **Python 插件**（Pyodide + PyQGIS 兼容层：`QgsProject`/`QgsVectorLayer`/`iface`/`processing.run` 等照常写，菜单项进真正的 QGIS 菜单）+ Web 插件（JS）+ C++ 插件静态编入（Topology Checker、Geometry Checker 已编入）；附迁移指南 |
+| **Showcase（展示视图）** | 工作区里的一个视图：370 个 C++ 原生 Processing 算法与案例卡片、表达式/字段计算器/GeoPackage 数据工作台、页面层海报/图册 PDF、PyQGIS 控制台，以及一键调用真实 QGIS 属性表、编辑和版面设计器。全部是页面层实现，不改 QGIS 源码 |
 
 | | |
 |---|---|
@@ -30,6 +33,8 @@
 | 工作区的 Data 菜单：每个查询源及其集合离地图一步之遥，还有云挂载 | Web Agent：目录 MCP 工具（搜索）→ 技能工具 `import_data`（下载 → 加图层 → 缩放）→ 汇总；面板是浮在地图上的卡片，可拖动、缩放，不占 QGIS 的宽度 |
 | ![选项对话框](docs/screenshots/qgis-wasm-options-dialog.png) | ![分享链接](docs/screenshots/qgis-wasm-share-link.png) |
 | 设置 → 选项：模态对话框（`QDialog::exec()`，JSPI 嵌套事件循环） | e2e：S3 模拟服务上的 `project_share` 链接在新标签页里打开 |
+| ![Showcase](docs/screenshots/qgis-wasm-showcase.png) | ![Showcase 海报](docs/screenshots/qgis-wasm-showcase-poster.png) |
+| 工作区里的 **Showcase** 视图：原生 Processing 案例与工具箱、数据工作台、打印工作室、PyQGIS 和真实 QGIS 导览 | 当前 QGIS 地图的页面层海报（标题、图例、比例尺、指北针）；Atlas 工具再按要素一页一张 |
 
 文档：[索引](docs/README.md) · [01-技术方案](docs/01-技术方案.md)（为什么可行、对 QGIS 的每处改动、取舍）· [02-运行时与调试](docs/02-运行时与调试.md) · [03-插件与迁移指南](docs/03-插件与迁移指南.md) · [04-云存储-Preset-Agent](docs/04-云存储-Preset-Agent.md) · [05-Web-Agent](docs/05-Web-Agent.md)（边界、技能、升级）· [06-架构与分层](docs/06-架构与分层.md)（壳层 / QGIS / agent 的边界、扩展点、URL 方案、查询数据源、传输与兼容）· [BUILD.md](docs/BUILD.md)（构建与运行）。每篇都有英文版，见[索引](docs/README.md)。
 
@@ -50,6 +55,8 @@
 | 浏览器 | Chromium ≥ 95、Firefox ≥ 100 | Chrome ≥ 137 / 任何支持 JSPI 的浏览器（Safari 27 与 Firefox 见 docs/06） |
 | 周边 | npm 包 `qgis-js`、`@qgis-js/ol`、`@qgis-js/utils`；一个 demo 站 | preset、云存储、可注入的查询数据源、快照与实时链接、工作区、Debug 视图、agent + MCP、部署脚本 |
 | 状态 | 公测，"work in progress"，"the API surface is very limited at the moment" | 已在团队的部署里日常使用；`tests/` 下的 e2e 套件；`scripts/export-pages.sh` 生成静态演示站 |
+
+**构建说明：** 本构建以 `WITH_PYTHON=OFF` 编译，所以基于 Python 的 Processing 工具箱没有加载；Showcase 视图的 Processing 页把 370 个 C++ 原生算法接了出来（agent 与 MCP 客户端同样能用）；QGIS 原生的属性表、符号化、表达式编辑器、数据源管理器和版面设计器照常可用。
 
 只需要 QGIS *渲染*一个工程的 Web 应用——地图查看器、瓦片渲染、把 `.qgz` 嵌进现成的 OpenLayers / MapLibre 页面——选 qgis-js。需要人在 QGIS 里*工作*——改符号化、开属性表、跑 Processing、写插件用插件——又不想安装的，选本仓库。
 
@@ -134,6 +141,8 @@ python3 tests/e2e/atlas.py
 #  World Atlas 展示工程：?open=<url> → 四个图层（含 OpenFreeMap 底图）、透明国家 + 彩色描边、EPSG:3857
 python3 tests/e2e/basemaps.py
 #  默认底图列表含 OpenFreeMap Liberty（矢量瓦片）；添加后是有效的矢量瓦片图层、view_link 能复现、栅格 XYZ 仍可用
+python3 tests/e2e/showcase.py
+#  Showcase 视图：?showcase=processing、370 个算法的 Processing 工具箱、地形/空白区案例、通用 buffer、数据表/表达式/字段计算器/GeoPackage、海报 + 图册 PDF、Tour
 node tests/layering.test.mjs && node tests/cloudfs-sign.test.mjs && node tests/serve-shared.test.mjs
 #  不开浏览器：分层守卫（QGIS 不读页面、页面只经 window.qgis 碰 QGIS、agent 只依赖契约、工具名都有登记）；SigV4 签名；
 #  serve.mjs --shared（页面寻址、结果归属、代理白名单与重定向、开发机默认行为不变）

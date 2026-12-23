@@ -65,7 +65,7 @@ check("every Module hook the patch calls is provided by web/shell/qgis-shell.js"
 
 // --- the page side ------------------------------------------------------------------------------------------------
 // (debug.js is left out on purpose: the Debug view reads the module's runtime statistics — heap size, worker threads — which is its job)
-const pageFiles = ["web/shell/progress.js", "web/shell/loading.js", "web/shell/link.js", "web/shell/sources.js", "web/shell/sources-overpass.js", "web/shell/share.js", "web/shell/workspace.js", ...walk("web/shell/plugins", [".js"]), ...walk("web/agent", [".js"]), ...(fs.existsSync(path.join(ROOT, "internal/web")) ? walk("internal/web", [".js"]) : [])]; // + the deployment overlay's page modules when present
+const pageFiles = ["web/shell/progress.js", "web/shell/loading.js", "web/shell/link.js", "web/shell/sources.js", "web/shell/sources-overpass.js", "web/shell/share.js", "web/shell/workspace.js", "web/shell/showcase.js", ...walk("web/shell/plugins", [".js"]), ...walk("web/agent", [".js"]), ...(fs.existsSync(path.join(ROOT, "internal/web")) ? walk("internal/web", [".js"]) : [])]; // + the deployment overlay's page modules when present
 const pageSources = pageFiles.map((f) => [f, read(f)]);
 const internals = [
   [/\b(ccall|cwrap|wasmExports|wasmMemory|callMain|PThread|stringToUTF8|UTF8ToString|allocateUTF8|setValue|getValue)\s*\(/, "Emscripten internal"],

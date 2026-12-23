@@ -2,11 +2,13 @@
 
 English · [中文](README.cn.md) · [Live demo](https://eggachecat.github.io/qgis-wasm/) (GitHub Pages)
 
-**Try it now:** [open QGIS](https://eggachecat.github.io/qgis-wasm/) · [open the **World Atlas** project (OpenFreeMap basemap, transparent countries with colour-coded borders)](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [load a public GeoJSON (world countries) in one click](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85) · [open the OpenFreeMap Liberty vector basemap](https://eggachecat.github.io/qgis-wasm/?basemap=OpenFreeMap%20Liberty)
+**Try it now:** [open QGIS](https://eggachecat.github.io/qgis-wasm/) · [open the **Showcase** (Processing, print, data, Python)](https://eggachecat.github.io/qgis-wasm/?showcase=processing) · [open the **World Atlas** project (OpenFreeMap basemap, transparent countries with colour-coded borders)](https://eggachecat.github.io/qgis-wasm/?open=https%3A%2F%2Feggachecat.github.io%2Fqgis-wasm%2Fdemo%2Fatlas.qgs) · [load a public GeoJSON (world countries) in one click](https://eggachecat.github.io/qgis-wasm/?add=https%3A%2F%2Fraw.githubusercontent.com%2Fdatasets%2Fgeo-countries%2Fmaster%2Fdata%2Fcountries.geojson&extent=-180,-85,180,85) · [open the OpenFreeMap Liberty vector basemap](https://eggachecat.github.io/qgis-wasm/?basemap=OpenFreeMap%20Liberty)
 
 ![World Atlas in the browser](docs/screenshots/qgis-wasm-atlas.png)
 
 This is not a web page that looks like QGIS. What gets compiled here is the **upstream QGIS C++ source** (`qgis_core`, `qgis_analysis`, `qgis_gui`, `qgis_app`, the data providers, the upstream C++ plugins and QGIS' own `src/app/main.cpp` entry point) with Emscripten and **Qt 6.11 for WebAssembly**. The QGIS main window, menus, layer panel, map canvas, attribute table, symbology and labeling dialogs, expression builder, data source manager, options dialog… are the original Qt Widgets code, painted onto a `<canvas>` by Qt's `qwasm` platform plugin; the map is rendered by QGIS' own parallel renderer in Web Worker threads, and data is read by GDAL/OGR, PROJ and GEOS compiled to wasm.
+
+The workspace also has a **Showcase** view (`?showcase=processing`): native Processing cases and the 370-algorithm toolbox, a data/GeoPackage workbench, a page-layer poster/atlas PDF studio, the PyQGIS console, and a tour that opens the real QGIS attribute table and layout designer.
 
 On top of that, this repository adds what a team needs to actually use it day to day. The layering rule in one sentence: **QGIS knows only files and tool calls; URLs, sharing, presets, cloud storage protocols, external data services and models all live in the page layer** ([docs/06](docs/en/06-architecture.md)). Cloud storage, presets and plugins sit **inside** QGIS (its own filesystem, settings and menus see them); the URL scheme, sharing and query data sources are modules of the page shell; the agent is an **independent web layer** on the page that drives QGIS through a tool contract ([docs/05](docs/en/05-web-agent.md)):
 
@@ -18,6 +20,7 @@ On top of that, this repository adds what a team needs to actually use it day to
 | **Presets** | One JSON describing the organisation's defaults: settings, basemaps (raster XYZ and vector tiles; OpenFreeMap Liberty is included), favourites, mounts, query sources, web plugins, startup project, assistant configuration; selected with `?preset=team-a` |
 | **Agent** | A control surface of ≈55 tools inside QGIS (`QgsWasmBridge`, additive only); external agents drive it through the built-in **MCP server** (Claude Code connects with one command); the **Web Agent** on the page (`web/agent/`, button bottom right → floating card): model loop, skills (import / analysis…, publishable by URL), MCP client for internal data sources, tool approval policy, three-level configuration (defaults ← preset ← user), and a standalone page that drives a QGIS tab remotely |
 | **Plugins** | **Python plugins** (Pyodide + a PyQGIS compatibility layer: `QgsProject`/`QgsVectorLayer`/`iface`/`processing.run` are written as usual, menu entries land in the real QGIS menus) + web plugins (JS) + C++ plugins linked in statically (Topology Checker and Geometry Checker are included); migration guide included |
+| **Showcase** | A workspace view around QGIS' own capabilities: 370 native C++ Processing algorithms with recipe cards, a data workbench (expressions, field calculator, GeoPackage export), a page-layer poster/atlas PDF studio, the PyQGIS console, and one-click QGIS-native attribute-table, editing and layout-designer actions. All page-layer; no QGIS source changes |
 
 | | |
 |---|---|
@@ -29,6 +32,8 @@ On top of that, this repository adds what a team needs to actually use it day to
 | The workspace's Data menu: every query source with its collections one click from the map, and the cloud mounts | Web Agent: catalogue MCP tool (search) → skill tool `import_data` (download → add layer → zoom) → summary; the panel is a card floating over the map, draggable and resizable, taking no width from QGIS |
 | ![Options dialog](docs/screenshots/qgis-wasm-options-dialog.png) | ![Share link](docs/screenshots/qgis-wasm-share-link.png) |
 | Settings → Options: a modal dialog (`QDialog::exec()`, nested event loop via JSPI) | e2e: a `project_share` link on the S3 mock opened in a new tab |
+| ![Showcase](docs/screenshots/qgis-wasm-showcase.png) | ![Showcase poster](docs/screenshots/qgis-wasm-showcase-poster.png) |
+| The workspace **Showcase** view: native Processing cases and toolbox, data workbench, print studio, PyQGIS and a real-QGIS tour | A page-layer poster of the current QGIS map (title, legend, scale bar, north arrow); the Atlas tool adds one page per feature |
 
 Documentation: [the index](docs/README.md) · [01 Technical approach](docs/en/01-approach.md) (why it works, every change to QGIS, trade-offs) · [02 Runtime and debugging](docs/en/02-runtime-and-debugging.md) · [03 Plugins and migration](docs/en/03-plugins-and-migration.md) · [04 Cloud storage, presets, agent](docs/en/04-cloud-presets-and-agent.md) · [05 Web Agent](docs/en/05-web-agent.md) · [06 Architecture and layering](docs/en/06-architecture.md) · [BUILD.md](docs/BUILD.md) (toolchain, build, run, test) · [AGENTS.md](AGENTS.md) (how to work in this repository). Every document also exists in Chinese — see the [index](docs/README.md).
 
@@ -49,6 +54,8 @@ Documentation: [the index](docs/README.md) · [01 Technical approach](docs/en/01
 | Browsers | Chromium ≥ 95, Firefox ≥ 100 | Chrome ≥ 137 / any browser with JSPI (Safari 27 and Firefox: [docs/06](docs/en/06-architecture.md)) |
 | Around it | npm packages `qgis-js`, `@qgis-js/ol`, `@qgis-js/utils`; a demo site | Presets, cloud storage, injectable query data sources, snapshot and live links, workspace, Debug view, agent + MCP, deployment scripts |
 | Status | Public beta, "work in progress", "the API surface is very limited at the moment" | In daily use behind a team's deployment; e2e suites in `tests/`; a static demo site via `scripts/export-pages.sh` |
+
+**Build note:** this build compiles QGIS with `WITH_PYTHON=OFF`, so the Python-based Processing toolbox is not loaded. The Showcase view's Processing tab exposes the 370 native C++ algorithms (the agent and MCP clients see them too); QGIS' native attribute table, symbology, expression builder, data source manager and layout designer are available unchanged.
 
 Pick qgis-js when a web application only needs QGIS to *render* a project — a map viewer, tile rendering, embedding a `.qgz` in an existing OpenLayers or MapLibre page. Pick this repository when people need to *work* in QGIS — edit symbology, open the attribute table, run Processing, write and use plugins — without installing it.
 
@@ -137,6 +144,8 @@ python3 tests/e2e/atlas.py
 #  the World Atlas showcase project: ?open=<url> → four layers (OpenFreeMap basemap), transparent countries with coloured borders, EPSG:3857
 python3 tests/e2e/basemaps.py
 #  the default basemap list includes OpenFreeMap Liberty (vector tiles); adding it makes a valid vector-tile layer, view_link reproduces it, raster XYZ still works
+python3 tests/e2e/showcase.py
+#  Showcase view: ?showcase=processing, 370-algorithm Processing toolbox, terrain/white-space cases, generic buffer, data table/expression/field calculator/GeoPackage, poster + atlas PDF, Tour
 node tests/layering.test.mjs && node tests/cloudfs-sign.test.mjs && node tests/serve-shared.test.mjs
 #  without a browser: the layering guard (QGIS never reads the page, the page reaches QGIS only through window.qgis,
 #  the agent depends on the contract alone, every tool name is registered); SigV4 signing; serve.mjs --shared (page addressing,
