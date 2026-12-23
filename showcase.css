@@ -1,0 +1,80 @@
+/* QGIS web showcase view — flat, one accent; light/dark follow the workspace tokens. */
+.sc-root { display: flex; flex: 1; min-height: 0; flex-direction: column; font: var(--ws-font); color: var(--ws-fg); }
+.sc-head { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px 0; flex: none; }
+.sc-head b { font-size: 14px; }
+.sc-head-note { font-size: 11.5px; color: var(--ws-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-tabs { display: flex; gap: 1px; padding: 4px 8px 0; border-bottom: 1px solid var(--ws-border); flex: none; overflow-x: auto; }
+.sc-tab { flex: none; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--ws-muted); padding: 8px 11px 7px; font: var(--ws-font); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.sc-tab:hover { color: var(--ws-fg); }
+.sc-tab[aria-selected="true"] { color: var(--ws-fg); border-bottom-color: var(--ws-accent); font-weight: 600; }
+.sc-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 12px 18px; }
+.sc-pane { display: flex; flex-direction: column; gap: 12px; }
+.sc-pane[hidden] { display: none; }
+.sc-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sc-card { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--ws-border); border-radius: 10px; padding: 11px 12px; background: var(--ws-bg); }
+.sc-card-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-weight: 600; font-size: 13px; }
+.sc-card-title small { font-weight: 400; font-size: 11px; color: var(--ws-muted); font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.sc-section-title { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ws-muted); }
+.sc-note { margin: 0; color: var(--ws-muted); font-size: 12px; line-height: 1.45; }
+.sc-credit { color: var(--ws-muted); font-size: 11px; }
+.sc-muted-note { color: var(--ws-muted); font-size: 11.5px; }
+.sc-warn { color: #b45309; }
+.sc-ok { color: #15803d; }
+.sc-error { color: var(--ws-danger); }
+.sc-input { width: 100%; min-width: 0; border: 1px solid var(--ws-border); border-radius: 8px; background: var(--ws-surface); color: var(--ws-fg); padding: 6px 8px; font: var(--ws-font); font-size: 12.5px; }
+.sc-input::placeholder { color: var(--ws-muted); opacity: .9; }
+.sc-input:focus { outline: 2px solid var(--ws-accent); outline-offset: -1px; }
+.sc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none; border: 1px solid var(--ws-border); background: var(--ws-bg); color: var(--ws-fg); border-radius: 8px; padding: 6px 10px; font: var(--ws-font); font-size: 12.5px; line-height: 1.2; cursor: pointer; }
+.sc-btn:hover { background: var(--ws-surface); }
+.sc-btn:disabled { opacity: .5; cursor: default; }
+.sc-btn.primary { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-accent-ink); font-weight: 600; }
+.sc-btn.small { padding: 3px 7px; font-size: 11.5px; }
+.sc-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.sc-inline { display: flex; align-items: center; gap: 8px; }
+.sc-inline > * { flex: 1; }
+.sc-recipe { display: flex; flex-direction: column; gap: 7px; border: 1px solid var(--ws-border); border-radius: 10px; padding: 11px 12px; background: var(--ws-surface); }
+.sc-recipes { display: grid; gap: 8px; }
+.sc-status { min-height: 16px; color: var(--ws-muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.sc-form { display: grid; gap: 8px; }
+.sc-field { display: grid; gap: 3px; min-width: 0; }
+.sc-label { color: var(--ws-muted); font-size: 11.5px; }
+.sc-alg-list { display: flex; flex-direction: column; max-height: 280px; overflow: auto; border: 1px solid var(--ws-border); border-radius: 8px; background: var(--ws-surface); }
+.sc-alg { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--ws-border); background: transparent; color: var(--ws-fg); padding: 6px 8px; font: var(--ws-font); font-size: 12px; cursor: pointer; }
+.sc-alg:last-child { border-bottom: 0; }
+.sc-alg:hover { background: var(--ws-bg); }
+.sc-alg b { font-weight: 500; }
+.sc-alg small { color: var(--ws-muted); font-size: 10.5px; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.sc-crumbs { display: flex; align-items: center; }
+.sc-back { gap: 4px; padding-left: 7px; }
+.sc-back svg { width: 14px; height: 14px; }
+.sc-help { border: 1px solid var(--ws-border); border-radius: 8px; padding: 6px 8px; background: var(--ws-surface); }
+.sc-help summary { cursor: pointer; color: var(--ws-muted); font-size: 11.5px; }
+.sc-help pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.45 ui-monospace, Menlo, Consolas, monospace; color: var(--ws-fg); max-height: 240px; overflow: auto; }
+.sc-help p { margin: 6px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--ws-muted); white-space: pre-wrap; }
+.sc-result-layers { display: grid; gap: 4px; }
+.sc-result-layer { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--ws-border); border-radius: 8px; padding: 4px 6px 4px 8px; font-size: 12px; background: var(--ws-surface); }
+.sc-alg-result { display: flex; flex-direction: column; gap: 8px; }
+
+/* Python console, data table, and other tab details */
+.sc-code { min-height: 150px; max-height: 340px; resize: vertical; white-space: pre; overflow: auto; font: 11.5px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+.sc-output { margin: 0; border: 1px solid var(--ws-border); border-radius: 8px; background: var(--ws-surface); color: var(--ws-fg); padding: 8px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 11.5px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+.sc-plugin-list { display: grid; gap: 4px; }
+.sc-plugin { display: flex; flex-direction: column; gap: 1px; border: 1px solid var(--ws-border); border-radius: 8px; padding: 5px 8px; background: var(--ws-surface); font-size: 12px; }
+.sc-plugin b { font-weight: 500; }
+.sc-table-scroll { overflow: auto; max-height: 270px; border: 1px solid var(--ws-border); border-radius: 8px; background: var(--ws-bg); }
+.sc-table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 11.5px; }
+.sc-table th, .sc-table td { border-bottom: 1px solid var(--ws-border); padding: 4px 6px; text-align: left; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.sc-table th { position: sticky; top: 0; z-index: 1; background: var(--ws-surface); color: var(--ws-muted); font-weight: 600; }
+.sc-table tr:last-child td { border-bottom: 0; }
+.sc-data-table:empty::before { content: "Choose a vector layer to see its attributes."; color: var(--ws-muted); font-size: 12px; display: block; padding: 8px; }
+
+/* Print studio */
+.sc-preview { border: 1px solid var(--ws-border); border-radius: 8px; overflow: hidden; background: #fff; }
+.sc-preview:empty { display: none; }
+.sc-preview img { display: block; width: 100%; height: auto; }
+.sc-checkline { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ws-muted); }
+.sc-checkline input { margin: 0; }
+.sc-tour-actions .sc-btn { flex: 0 1 auto; }
+.sc-bullets { margin: 0; padding-left: 18px; color: var(--ws-muted); font-size: 12px; line-height: 1.55; }
+.sc-bullets li { margin: 3px 0; }
+.sc-print-title, .sc-print-subtitle { width: 100%; }

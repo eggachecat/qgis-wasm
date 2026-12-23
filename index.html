@@ -7,6 +7,7 @@
   <!-- the page layer's stylesheets, before any script: the workspace and the agent are never painted unstyled -->
   <link rel="stylesheet" href="workspace.css">
   <link rel="stylesheet" href="agent/ui/agent.css">
+  <link rel="stylesheet" href="showcase.css">
   <!-- static hosts without COOP/COEP headers: a service worker adds them and the page reloads once (no-op on scripts/serve.mjs / nginx) -->
   <script src="coi-serviceworker.js"></script>
   <!-- the deployment's look (name, accent colour, spinner) behind one interface; an overlay replaces this file to re-brand -->
@@ -131,10 +132,11 @@
     //   sources-overpass.js  one more query source type (OpenStreetMap via Overpass); a deployment's own types are web plugins
     //   share.js        stored snapshots: ?share=<id>, project_share, share_refresh
     //   workspace.js    the page's panel (front door of the web layer)   debug.js   web + QGIS logs, timings, memory (a workspace view)
+    //   showcase.js     Processing / data / print / Python / real-QGIS tour (a workspace view)
     //   qgis-shell.js preset, window.qgis (tool contract), loading page, web plugins, agent transport, startup
     //   memory.js     the shared 4 GiB wasm heap: telemetry, cache purge and recovery from render OOM
     //   agent/agent.js (module)  the web agent; talks to QGIS only through window.qgis, renders into the workspace
-    ['qtloader.js', 'qgis.js', 'progress.js', 'loading.js', 'cloudfs.js', 'datasets.js', 'pyqgis.js', 'link.js', 'sources.js', 'sources-overpass.js', 'share.js', 'workspace.js', 'debug.js', 'qgis-shell.js', 'memory.js'].forEach(function (src) {
+    ['qtloader.js', 'qgis.js', 'progress.js', 'loading.js', 'cloudfs.js', 'datasets.js', 'pyqgis.js', 'link.js', 'sources.js', 'sources-overpass.js', 'share.js', 'workspace.js', 'debug.js', 'showcase.js', 'qgis-shell.js', 'memory.js'].forEach(function (src) {
       var s = document.createElement('script'); s.src = src; s.async = false; document.body.appendChild(s);
     });
     var m = document.createElement('script'); m.type = 'module'; m.src = 'agent/agent.js'; document.body.appendChild(m);
